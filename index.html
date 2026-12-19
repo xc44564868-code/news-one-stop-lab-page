@@ -1,0 +1,2732 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>news-one-stop-lab · 双模选题定题 & 5倍速改稿工作台</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --text: #141923;
+    --muted: #647084;
+    --border: #e2e7f0;
+    --primary: #1d4ed8;
+    --primary-bg: #eff6ff;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
+    --ok: #15803d;
+    --ok-bg: #f0fdf4;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --star: #d97706;
+    --radius: 12px;
+    --shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { overflow-x: hidden; max-width: 100%; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    padding-bottom: 84px;
+  }
+  button, input, select, textarea { font-family: inherit; }
+  button {
+    cursor: pointer; border: 1px solid var(--border); background: #fff; color: var(--text);
+    border-radius: 8px; padding: 6px 12px; font-size: 13px; transition: all .14s;
+  }
+  button:hover:not(:disabled) { border-color: #94a3b8; }
+  button:active:not(:disabled) { transform: scale(0.98); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  button.primary:hover:not(:disabled) { background: #1e40af; border-color: #1e40af; }
+  button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+  button.ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+  button.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  button.pill { border-radius: 999px; padding: 5px 11px; font-size: 12px; }
+  button.pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  /* Topbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 45;
+    background: rgba(255,255,255,0.96); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 12px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between;
+  }
+  .brand { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+  .brand .ver { font-size: 11px; background: var(--primary-bg); color: var(--primary); padding: 1px 6px; border-radius: 999px; font-weight: 700; }
+  .mode-badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; font-weight: 700; }
+  .mode-badge.cloud { background: #ede9fe; color: #5b21b6; }
+  .mode-badge.local { background: #dcfce7; color: #166534; }
+  .quota-pill {
+    font-size: 11.5px; padding: 3px 9px; border-radius: 999px; font-weight: 700;
+    background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; white-space: nowrap;
+  }
+  .quota-pill.warn { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+  .quota-pill.danger { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+
+  .tabs { display: flex; gap: 6px; background: #edf1f7; padding: 3px; border-radius: 10px; }
+  .tab-btn { border: none; background: transparent; padding: 6px 12px; border-radius: 8px; font-weight: 600; font-size: 13px; color: var(--muted); }
+  .tab-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .date-sel { padding: 5px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; background: #fff; font-weight: 600; }
+
+  .container { max-width: 1080px; margin: 0 auto; padding: 12px; }
+  .container.wide-drafts { max-width: 1480px; }
+
+  /* Cloud Token Banner & Live Writer Progress Banner */
+  .cloud-banner {
+    max-width: 1080px; margin: 10px auto 0; padding: 12px 14px;
+    background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: var(--radius);
+    display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow);
+  }
+  .writer-banner {
+    max-width: 1440px; margin: 8px auto 0; padding: 10px 14px;
+    background: #eff6ff; border: 1.5px solid #3b82f6; border-radius: var(--radius);
+    font-size: 13px; box-shadow: var(--shadow);
+  }
+  .writer-banner.done { background: #f0fdf4; border-color: #22c55e; }
+  .writer-banner.quota { background: #fef2f2; border-color: #ef4444; }
+  .writer-steps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .w-chip { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #fff; border: 1px solid var(--border); }
+  .w-chip.active { border-color: var(--primary); background: #dbeafe; color: #1e40af; font-weight: 700; }
+  .w-chip.done { border-color: #86efac; background: #dcfce7; color: #166534; }
+  .w-chip.fail { border-color: #fecaca; background: #fee2e2; color: #991b1b; }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 10px 12px; margin-bottom: 12px; box-shadow: var(--shadow);
+  }
+  .toolbar-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+  /* Topic Card */
+  .topic-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px; margin-bottom: 10px; box-shadow: var(--shadow); transition: opacity .2s, border-color .2s;
+  }
+  .topic-card.picked { border-color: #22c55e; border-width: 1.5px; background: #fcfffd; }
+  .topic-card.must { border-color: #f59e0b; box-shadow: 0 0 0 2px rgba(245,158,11,0.14); }
+  .topic-card.skipped { opacity: 0.52; padding: 9px 14px; background: #f8fafc; }
+  .topic-card.skipped .card-body { display: none; }
+
+  .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; font-weight: 600; }
+  .badge.prime { background: #fef3c7; color: #92400e; }
+  .badge.auto { background: #ede9fe; color: #5b21b6; }
+  .badge.manual { background: #e0f2fe; color: #075985; }
+  .badge.custom { background: #dcfce7; color: #166534; }
+  .badge.score { background: #f1f5f9; color: #334155; }
+
+  .card-actions { display: flex; gap: 5px; align-items: center; }
+  .btn-use.on { background: var(--ok); color: #fff; border-color: var(--ok); font-weight: 700; }
+  .btn-skip.on { background: #475569; color: #fff; border-color: #475569; }
+  .btn-star.on { background: var(--star); color: #fff; border-color: var(--star); }
+  .btn-ban { font-size: 11px; padding: 4px 7px; color: var(--danger); border-color: #fecaca; background: #fff5f5; }
+
+  .lead-title { font-size: 14px; font-weight: 600; color: #1e293b; margin: 4px 0 6px; }
+  .quote-box {
+    background: #fffbeb; border-left: 3px solid #f59e0b; padding: 6px 10px; border-radius: 6px;
+    font-size: 12.5px; color: #78350f; margin: 6px 0;
+  }
+  .thesis-box {
+    background: #f0f9ff; border-left: 3px solid #0284c7; padding: 5px 10px; border-radius: 6px;
+    font-size: 12.5px; color: #0c4a6e; margin: 6px 0;
+  }
+  .src-link { font-size: 12px; color: var(--primary); text-decoration: none; word-break: break-all; display: inline-block; margin-bottom: 8px; }
+
+  .title-editor-wrap {
+    margin-top: 6px; padding: 10px; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+  }
+  .title-input-row { display: flex; gap: 8px; align-items: center; }
+  .title-input {
+    width: 100%; font-size: 16px; font-weight: 700; color: #0f172a;
+    padding: 9px 11px; border: 1.5px solid #cbd5e1; border-radius: 8px; background: #fff; outline: none;
+  }
+  .title-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(29,78,216,0.12); }
+  .title-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; }
+  .lint-ok { color: var(--ok); background: var(--ok-bg); padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+  .lint-err { color: var(--danger); background: var(--danger-bg); padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+  .cand-pills { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+  .cand-btn {
+    text-align: left; padding: 7px 10px; font-size: 13px; background: #fff; border: 1px solid var(--border);
+    border-radius: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .cand-btn:hover { border-color: var(--primary); background: var(--primary-bg); }
+  .cand-btn.selected { border-color: var(--primary); background: var(--primary-bg); font-weight: 600; }
+  .cand-tag { font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+  .backup-toggle {
+    width: 100%; padding: 12px; font-weight: 700; background: #eef2f7; border: 1px dashed #94a3b8;
+    border-radius: 10px; color: #334155; margin: 14px 0 10px;
+  }
+
+  .bottom-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+    background: rgba(255,255,255,0.97); backdrop-filter: blur(8px);
+    border-top: 1px solid var(--border); padding: 10px 12px;
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+  }
+  .bottom-bar button { padding: 9px 14px; font-size: 13.5px; font-weight: 700; }
+
+  /* ==================== TAB 2: 5x DUAL-PLATFORM DRAFT STUDIO ==================== */
+  .draft-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+  @media (min-width: 1100px) {
+    .draft-layout {
+      grid-template-columns: 255px minmax(0, 760px) 335px;
+      justify-content: center;
+      gap: 16px;
+    }
+    .draft-left-col, .draft-right-col {
+      position: sticky;
+      top: 62px;
+      max-height: calc(100vh - 78px);
+      overflow-y: auto;
+    }
+    .mobile-thumb-bar { display: none !important; }
+    body.on-drafts-tab { padding-bottom: 24px; }
+  }
+  @media (max-width: 1099px) {
+    .desktop-only-shortcuts { display: none !important; }
+  }
+  @media (max-width: 768px) {
+    body.on-drafts-tab { padding-bottom: 78px; }
+    .topbar { padding: 6px 8px; gap: 6px; }
+    .brand { font-size: 13.5px; }
+    .tab-btn { padding: 5px 9px; font-size: 12.5px; }
+    .container { padding: 8px; }
+    .draft-right-col { order: -1; }
+    .draft-left-col { order: -2; }
+    .right-delivery-btns { display: none !important; }
+  }
+
+  .panel-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px; box-shadow: var(--shadow); margin-bottom: 10px;
+  }
+  .draft-item {
+    padding: 9px 10px; border-radius: 9px; border: 1.5px solid transparent; margin-bottom: 6px; cursor: pointer;
+    background: #f8fafc; transition: all .14s;
+  }
+  .draft-item:hover { background: #f1f5f9; }
+  .draft-item.active { background: var(--primary-bg); border-color: var(--primary); }
+  .draft-item .dt { font-weight: 700; font-size: 13px; line-height: 1.38; color: #0f172a; }
+  .draft-item .dm { font-size: 11.5px; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; align-items: center; gap: 4px; flex-wrap: wrap; }
+
+  /* Target Gauge */
+  .gauge-box { display: flex; flex-direction: column; gap: 8px; }
+  .gauge-main { font-size: 14px; font-weight: 800; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px; }
+  .gauge-tiers { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tier-btn { flex: 1; min-width: 72px; padding: 5px 6px; font-size: 12px; font-weight: 700; border-radius: 8px; text-align: center; }
+  .tier-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .gauge-status {
+    padding: 7px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; text-align: center;
+    background: #f1f5f9; color: #334155;
+  }
+  .gauge-status.hit { background: #dcfce7; color: #166534; }
+  .gauge-status.over { background: #fee2e2; color: #991b1b; }
+  .gauge-status.under { background: #e0f2fe; color: #075985; }
+
+  .audit-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+  .audit-pill { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: none; font-weight: 600; text-align: left; }
+  .audit-pill.err { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+  .audit-pill.warn { background: var(--warn-bg); color: var(--warn); border: 1px solid #fde68a; }
+  .audit-pill.ok { background: var(--ok-bg); color: var(--ok); }
+
+  .btn-flash { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; border-color: #d97706; font-weight: 700; }
+  .flash-panel {
+    background: #fff; border: 1.5px solid #f59e0b; border-radius: var(--radius);
+    padding: 12px; margin-bottom: 10px; box-shadow: var(--shadow);
+  }
+  .flash-panel.ok { border-color: #22c55e; background: #f0fdf4; }
+  .flash-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 13px; }
+  .flash-item {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px;
+    padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 6px; font-size: 12.5px; background: #fafafa;
+  }
+  .flash-item.error { border-color: #fecaca; background: #fff5f5; }
+  .flash-item.warn { border-color: #fde68a; background: #fffbeb; }
+  .flash-item.info { border-color: #bae6fd; background: #f0f9ff; }
+  .flash-item-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+
+  .slot-bar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 12px; }
+  .slot-input { width: 58px; padding: 4px 7px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; font-weight: 700; }
+
+  /* Center Reading / Click-to-Strike Canvas */
+  .center-toolbar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px;
+    margin-bottom: 10px;
+  }
+  .section-block { margin-bottom: 16px; }
+  .section-label {
+    font-size: 12.5px; font-weight: 800; color: var(--primary); margin: 8px 0 8px;
+    padding-left: 8px; border-left: 3.5px solid var(--primary);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .para-card {
+    background: var(--card); border: 1.5px solid var(--border); border-radius: 12px;
+    padding: 12px 15px; margin-bottom: 10px; box-shadow: var(--shadow); transition: border-color .15s, box-shadow .15s, opacity .15s;
+  }
+  .para-card.kbd-focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.14); }
+  .para-card.deleted { opacity: 0.48; background: #f1f5f9; border-style: dashed; }
+  .para-card.deleted .para-body { max-height: 28px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: line-through; color: #64748b; }
+  .para-card.flash { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(220,38,38,0.25); }
+  .para-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
+  .para-sentences {
+    font-size: 17.5px; line-height: 1.82; color: #0f172a;
+    user-select: none; -webkit-user-select: none;
+  }
+  @media (max-width: 768px) {
+    .para-sentences { font-size: 16.5px; line-height: 1.85; }
+    .para-card { padding: 11px 12px; }
+  }
+  .sent-span {
+    cursor: pointer; border-radius: 5px; padding: 2px 3px; margin: 0 1px;
+    transition: background .12s, color .12s, opacity .12s;
+    display: inline;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .sent-span:hover { background: #fef3c7; }
+  .sent-span.kbd-sent { outline: 2px solid #2563eb; background: #dbeafe; }
+  .sent-span.struck {
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+    text-decoration-color: #dc2626;
+    background: #fee2e2;
+    color: #991b1b;
+    opacity: 0.68;
+  }
+  .sent-span.struck:hover { opacity: 0.9; background: #fecaca; }
+  .para-ta {
+    width: 100%; font-size: 16.5px; line-height: 1.8; padding: 10px; border: 2px solid var(--primary);
+    border-radius: 8px; resize: vertical; min-height: 104px; outline: none; background: #fff;
+  }
+  .para-ta-bar { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--muted); align-items: center; }
+
+  .fulltext-editor {
+    width: 100%; min-height: 540px; padding: 16px; font-size: 16.5px; line-height: 1.82;
+    border: 1px solid var(--border); border-radius: var(--radius); background: #fff; outline: none;
+  }
+
+  /* Mobile One-Hand Bottom Thumb Bar */
+  .mobile-thumb-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 46;
+    background: rgba(255,255,255,0.98); backdrop-filter: blur(8px);
+    border-top: 1px solid var(--border);
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    display: grid; grid-template-columns: auto 1fr auto auto; gap: 6px; align-items: center;
+    box-shadow: 0 -2px 12px rgba(0,0,0,0.08);
+  }
+  .mobile-thumb-bar button { min-height: 42px; padding: 6px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .thumb-stat {
+    text-align: center; font-size: 12px; font-weight: 800; padding: 6px 6px;
+    border-radius: 8px; background: #f1f5f9; color: #0f172a; line-height: 1.25;
+  }
+  .thumb-stat.hit { background: #dcfce7; color: #166534; }
+  .thumb-stat.over { background: #fee2e2; color: #991b1b; }
+
+  .kbd-help { font-size: 11.5px; color: var(--muted); line-height: 1.6; border-top: 1px dashed var(--border); padding-top: 8px; margin-top: 8px; }
+  .kbd-help kbd { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 4px; padding: 0 4px; font-size: 11px; font-family: monospace; color: #334155; }
+
+  /* Modal & Toast */
+  .modal-mask {
+    position: fixed; inset: 0; z-index: 60; background: rgba(15,23,42,0.48);
+    display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-mask.show { display: flex; }
+  .modal-box {
+    background: #fff; border-radius: 14px; max-width: 720px; width: 100%; max-height: 86vh;
+    overflow: auto; padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .diff-del { background: #fee2e2; color: #991b1b; text-decoration: line-through; padding: 0 2px; border-radius: 3px; }
+  .diff-add { background: #dcfce7; color: #166534; padding: 0 2px; border-radius: 3px; }
+  .toast {
+    position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 80;
+    background: #0f172a; color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    display: none; box-shadow: 0 6px 20px rgba(0,0,0,0.2); max-width: 90vw; text-align: center;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    📰 news-one-stop-lab <span class="ver">V4</span>
+    <span id="modeBadge" class="mode-badge local">本地</span>
+    <span id="quotaPill" class="quota-pill hidden">额度加载中</span>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" id="tabBtn1" onclick="switchTab('topics')">🎯 选题·定标题</button>
+    <button class="tab-btn" id="tabBtn2" onclick="switchTab('drafts')">⚡ 5倍速改稿台</button>
+  </div>
+  <div style="display:flex;align-items:center;gap:6px;">
+    <select id="daySelect" class="date-sel" onchange="onDateChange()"></select>
+    <button id="cloudCfgBtn" class="pill hidden" onclick="openCloudConfigModal()">⚙ 云端</button>
+    <span id="saveState" style="font-size:12px;color:var(--muted);white-space:nowrap;">已就绪</span>
+  </div>
+</div>
+
+<!-- Cloud Token Setup Banner (shown only on github.io when missing/403/404) -->
+<div id="cloudBanner" class="cloud-banner hidden">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+    <strong style="font-size:14px;color:#92400e;">⚙ 连接新私有库 xc44564868-code/news-one-stop-lab</strong>
+    <span id="cloudBannerErr" style="font-size:12px;color:#dc2626;font-weight:600;"></span>
+  </div>
+  <div style="font-size:12.5px;color:#78350f;">
+    页面已自动锁定独立私有库 <code>xc44564868-code/news-one-stop-lab</code>（绝不干扰旧 <code>news-one-stop</code>）。若您此前配置的是单仓精细权限 Token，只需在 GitHub Token 设置里补勾 <code>news-one-stop-lab</code> 的 <strong>Contents: Read and write</strong> 即可，或在此粘贴新 Token：
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <input id="cloudTokenInline" type="password" class="title-input" style="flex:1;min-width:220px;font-size:13.5px;font-weight:400;padding:7px 10px;" placeholder="粘贴 GitHub PAT (ghp_... / github_pat_...)" />
+    <button class="primary" onclick="saveCloudTokenFromBanner()">保存并连接</button>
+  </div>
+</div>
+
+<!-- Live Auto-Writer Progress Banner (shared across Tab 1 & Tab 2) -->
+<div id="writerBanner" class="writer-banner hidden"></div>
+
+<!-- ==================== TAB 1: TOPICS & TITLES ==================== -->
+<div id="tabTopics" class="container">
+  <div class="toolbar">
+    <div class="toolbar-group">
+      <button class="primary" onclick="quickPickRecommended()">⚡ 一键预勾今日精选</button>
+      <button class="pill active" data-filter="all" onclick="setTopicFilter('all', this)">全部</button>
+      <button class="pill" data-filter="picked" onclick="setTopicFilter('picked', this)">仅看已选</button>
+      <button class="pill" data-filter="manual" onclick="setTopicFilter('manual', this)">手动池</button>
+      <button class="pill" data-filter="auto" onclick="setTopicFilter('auto', this)">自动池</button>
+    </div>
+    <div class="toolbar-group">
+      <button onclick="openParseUrlModal()">+ 粘微信/外媒链接</button>
+      <span id="topicStats" style="font-size:12.5px;color:var(--muted);font-weight:600;"></span>
+    </div>
+  </div>
+
+  <div id="primeList"></div>
+  <button id="backupToggleBtn" class="backup-toggle hidden" onclick="toggleBackups()"></button>
+  <div id="backupList" class="hidden"></div>
+
+  <div class="bottom-bar" id="topicBottomBar">
+    <button class="danger" onclick="openExportModal()">📋 导出甲方纯净 .md / .docx</button>
+    <button class="primary" id="btnStartWrite" onclick="startWriteSelected()">🚀 选好并立即开写</button>
+  </div>
+</div>
+
+<!-- ==================== TAB 2: 5x SPEED DUAL-PLATFORM DRAFT STUDIO ==================== -->
+<div id="tabDrafts" class="container wide-drafts hidden">
+  <div class="draft-layout">
+
+    <!-- LEFT COLUMN: Sticky Draft List -->
+    <div class="draft-left-col">
+      <div class="panel-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:13.5px;">当日成稿 (<span id="draftCountBadge">0</span>)</strong>
+          <button class="pill primary" onclick="openNewDraftModal()">+ 粘贴新稿</button>
+        </div>
+        <div id="draftListBox"></div>
+        <div class="desktop-only-shortcuts" style="font-size:11px;color:var(--muted);margin-top:6px;">
+          <kbd>Alt+↑/↓</kbd> 速切上下篇
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER COLUMN: 760px Comfortable Reading & Point-and-Cut Canvas -->
+    <div class="draft-center-col">
+      <div class="panel-card" style="padding:10px 14px;">
+        <div class="center-toolbar">
+          <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+            <button class="pill active" id="modeCardBtn" onclick="setEditMode('card')">✂️ 点句秒删</button>
+            <button class="pill" id="modeFullBtn" onclick="setEditMode('full')">💻 全文顺改</button>
+            <button class="pill" id="undoBtnTop" onclick="undoDraft()" disabled>↺ 撤销</button>
+            <button class="pill" id="redoBtnTop" onclick="redoDraft()" disabled>↪ 重做</button>
+            <button class="pill" onclick="openDiffModal()">👁️ 初稿对比</button>
+            <button class="pill" onclick="restoreOriginalDraft()">⟲ 还原初稿</button>
+          </div>
+          <span style="font-size:12px;color:var(--muted);">单击句子红线秒删/恢复 · 双击或点 ✎ 改字</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:4px;">文章标题（直接点击改字）</div>
+        <input id="draftTitleInput" class="title-input" oninput="onDraftTitleInput()" />
+      </div>
+
+      <div id="flashCheckPanel" class="flash-panel hidden"></div>
+
+      <div id="cardModeArea"></div>
+      <div id="fullModeArea" class="hidden">
+        <textarea id="fullTextArea" class="fulltext-editor" oninput="onFullTextInput()"></textarea>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Sticky Gauge, Slot/Sig, Flash Check & Delivery -->
+    <div class="draft-right-col">
+      <div class="panel-card gauge-box">
+        <div class="gauge-main">
+          <span id="meterMainText">请选择左侧稿件</span>
+          <span id="meterSubText" style="font-size:11.5px;color:var(--muted);font-weight:600;"></span>
+        </div>
+        <div class="gauge-tiers">
+          <button class="tier-btn active" data-tier="2500" onclick="setTargetTier(2500)">2500档</button>
+          <button class="tier-btn" data-tier="2000" onclick="setTargetTier(2000)">2000档</button>
+          <button class="tier-btn" data-tier="1650" onclick="setTargetTier(1650)">1650档</button>
+        </div>
+        <div id="gaugeStatus" class="gauge-status">目标 2500 字档位</div>
+      </div>
+
+      <div class="panel-card">
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:#334155;">稿号与固定署名</div>
+        <div class="slot-bar">
+          <input id="slotNoInput" class="slot-input" placeholder="稿号" oninput="onSlotChange()" />
+          <button class="pill" onclick="quickSlot('41')">41</button>
+          <button class="pill" onclick="quickSlot('42')">42</button>
+          <button class="pill" onclick="quickSlot('71')">71</button>
+          <button class="pill" onclick="quickSlot('92')">92</button>
+          <button class="pill" onclick="quickSlot('95')">95丰羽</button>
+          <button class="pill" onclick="quickSlot('96')">96丰羽</button>
+        </div>
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;">
+          <select id="sigModeSelect" class="date-sel" style="font-size:12px;padding:4px 8px;width:100%;" onchange="onSigModeChange()">
+            <option value="auto">署名: 自动 (95/96带丰羽)</option>
+            <option value="fengyu">【军武次位面】 作者：丰羽</option>
+            <option value="youjiu">作者：有酒有歌</option>
+            <option value="none">无署名纯净版</option>
+          </select>
+          <div id="sigPreview" style="font-size:12px;color:var(--primary);font-weight:600;"></div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <strong style="font-size:12.5px;">0-token 体检 & 增量闪检</strong>
+          <button class="pill btn-flash" onclick="runFlashCheck()">⚡ 改后闪检</button>
+        </div>
+        <div class="audit-bar" id="auditBar"></div>
+      </div>
+
+      <div class="panel-card right-delivery-btns">
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          <button class="primary" style="width:100%;padding:9px;font-weight:700;" onclick="downloadDraftDocx()">📄 下载无图 Word (.docx)</button>
+          <button class="ok" style="width:100%;padding:8px;font-weight:700;" onclick="copyCleanDraft()">📋 一键复制纯净全文</button>
+          <button style="width:100%;padding:8px;font-weight:600;" onclick="downloadDayZip()">📦 当日改稿打包 (.zip)</button>
+        </div>
+        <div class="kbd-help desktop-only-shortcuts">
+          <strong>⌨️ 键盘 5 倍速快捷键：</strong><br/>
+          <kbd>J</kbd>/<kbd>K</kbd> 或 <kbd>↑</kbd><kbd>↓</kbd> 切段 · <kbd>←</kbd><kbd>→</kbd> 切句<br/>
+          <kbd>Space</kbd>/<kbd>Del</kbd> 划掉或恢复当前句/段<br/>
+          <kbd>E</kbd>/<kbd>Enter</kbd> 行内改字 · <kbd>Ctrl+Z</kbd>/<kbd>Y</kbd> 撤销重做<br/>
+          <kbd>Alt+C</kbd> 改后闪检 · <kbd>Alt+↑/↓</kbd> 切稿
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOBILE ONE-HAND BOTTOM THUMB BAR -->
+  <div class="mobile-thumb-bar" id="mobileThumbBar">
+    <button id="undoBtnMobile" onclick="undoDraft()" disabled>↺ 撤销</button>
+    <div id="thumbStatBox" class="thumb-stat" onclick="cycleTargetTier()">正文 0 字</div>
+    <button class="btn-flash" onclick="runFlashCheck()">⚡ 闪检</button>
+    <button class="primary" onclick="downloadDraftDocx()">📄 Word</button>
+  </div>
+</div>
+
+<!-- Modals & Toast -->
+<div class="modal-mask" id="modalMask" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box" id="modalBox"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== 0. DUAL-MODE TRANSPORT LAYER ====================
+const IS_CLOUD = location.hostname.endsWith('.github.io') || new URLSearchParams(location.search).get('cloud') === '1';
+const CLOUD_DATA_REPO = 'xc44564868-code/news-one-stop-lab';
+const CLOUD_BRANCH = 'main';
+const GH_SHA_CACHE = {};
+
+function getCloudToken() {
+  return (localStorage.getItem('onestop_lab_gh_token') || localStorage.getItem('onestop_gh_token') || '').trim();
+}
+function setCloudToken(tok) {
+  const clean = (tok || '').trim();
+  if (clean) localStorage.setItem('onestop_lab_gh_token', clean);
+  else localStorage.removeItem('onestop_lab_gh_token');
+}
+
+function showCloudBanner(errText = '') {
+  const el = document.getElementById('cloudBanner');
+  if (!el) return;
+  el.classList.remove('hidden');
+  document.getElementById('cloudBannerErr').textContent = errText || '';
+  const inp = document.getElementById('cloudTokenInline');
+  if (inp && !inp.value) inp.value = getCloudToken();
+}
+function hideCloudBanner() {
+  const el = document.getElementById('cloudBanner');
+  if (el) el.classList.add('hidden');
+}
+async function saveCloudTokenFromBanner() {
+  const val = (document.getElementById('cloudTokenInline').value || '').trim();
+  if (!val) { toast('请先粘贴 GitHub Token'); return; }
+  setCloudToken(val);
+  hideCloudBanner();
+  toast('已保存 Token，正在重新连接私有库...');
+  await init();
+}
+function openCloudConfigModal() {
+  showModal(`
+    <div class="modal-head"><strong>⚙ 云端私有库连接设置</strong><button onclick="closeModal()">关闭</button></div>
+    <div style="font-size:13px;color:#334155;margin-bottom:10px;">
+      目标私有仓已锁定：<code>${CLOUD_DATA_REPO}</code>（绝不修改旧 <code>news-one-stop</code> 仓）。<br/>
+      若旧 Token 为单仓精细权限，请补勾 <code>news-one-stop-lab</code> 的 <strong>Contents: Read and write</strong>。
+    </div>
+    <input id="cfgTokInput" type="password" class="title-input" style="font-size:14px;font-weight:400;" value="${escHtml(getCloudToken())}" placeholder="ghp_... / github_pat_..." />
+    <div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end;">
+      <button onclick="setCloudToken('');closeModal();showCloudBanner('已清除本地 Token');">清除 Token</button>
+      <button class="primary" onclick="setCloudToken(document.getElementById('cfgTokInput').value);closeModal();hideCloudBanner();init();">保存并重连</button>
+    </div>
+  `);
+}
+
+function utf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+function base64ToUtf8(b64) {
+  const bin = atob((b64 || '').replace(/\s+/g, ''));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder('utf-8').decode(bytes);
+}
+
+async function ghApiFetch(path, opts = {}) {
+  const tok = getCloudToken();
+  if (!tok) {
+    showCloudBanner('尚未配置 GitHub Token');
+    throw new Error('NO_TOKEN');
+  }
+  const url = `https://api.github.com/repos/${CLOUD_DATA_REPO}/contents/${path}` + (opts.method && opts.method !== 'GET' ? '' : `?ref=${CLOUD_BRANCH}&_t=${Date.now()}`);
+  const headers = {
+    'Authorization': `Bearer ${tok}`,
+    'Accept': 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    ...(opts.headers || {}),
+  };
+  const res = await fetch(url, { ...opts, headers });
+  if (res.status === 401 || res.status === 403) {
+    showCloudBanner(`HTTP ${res.status}：Token 无权访问 ${CLOUD_DATA_REPO}，请补勾 Contents 读写权限`);
+    throw new Error(`GH_HTTP_${res.status}`);
+  }
+  if (res.status === 404) {
+    return { notFound: true, status: 404, data: null };
+  }
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(`GH_HTTP_${res.status}: ${txt.slice(0, 140)}`);
+  }
+  return { notFound: false, status: res.status, data: await res.json() };
+}
+
+async function ghReadJson(path, optional = false) {
+  const r = await ghApiFetch(path, { method: 'GET' });
+  if (r.notFound) {
+    if (optional) return null;
+    showCloudBanner(`未找到 ${path}，请确认私有库已完成推送或 Token 有权访问`);
+    throw new Error(`NOT_FOUND:${path}`);
+  }
+  if (r.data && r.data.sha) GH_SHA_CACHE[path] = r.data.sha;
+  const text = base64ToUtf8(r.data.content || '');
+  return JSON.parse(text);
+}
+
+async function ghWriteJson(path, obj, message, retry = 0) {
+  const jsonStr = JSON.stringify(obj, null, 1) + '\n';
+  // Keep localStorage dirty buffer so flaky mobile 5G never loses edits
+  try { localStorage.setItem(`lab_dirty_${path}`, jsonStr); } catch (_) {}
+
+  let sha = GH_SHA_CACHE[path];
+  if (!sha) {
+    const chk = await ghApiFetch(path, { method: 'GET' });
+    if (!chk.notFound && chk.data && chk.data.sha) sha = chk.data.sha;
+  }
+  const payload = {
+    message,
+    content: utf8ToBase64(jsonStr),
+    branch: CLOUD_BRANCH,
+  };
+  if (sha) payload.sha = sha;
+
+  const tok = getCloudToken();
+  const res = await fetch(`https://api.github.com/repos/${CLOUD_DATA_REPO}/contents/${path}`, {
+    method: 'PUT',
+    headers: {
+      'Authorization': `Bearer ${tok}`,
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+  if (res.status === 409 && retry < 2) {
+    // Refetch SHA and retry once
+    delete GH_SHA_CACHE[path];
+    const fresh = await ghApiFetch(path, { method: 'GET' });
+    if (!fresh.notFound && fresh.data && fresh.data.sha) GH_SHA_CACHE[path] = fresh.data.sha;
+    return ghWriteJson(path, obj, message, retry + 1);
+  }
+  if (res.status === 401 || res.status === 403) {
+    showCloudBanner(`写入失败 HTTP ${res.status}：请确认 Token 具备 Contents: Read and write 权限`);
+    throw new Error(`GH_WRITE_${res.status}`);
+  }
+  if (!res.ok) {
+    throw new Error(`GH_WRITE_${res.status}: ${(await res.text()).slice(0, 120)}`);
+  }
+  const body = await res.json();
+  if (body && body.content && body.content.sha) GH_SHA_CACHE[path] = body.content.sha;
+  try { localStorage.removeItem(`lab_dirty_${path}`); } catch (_) {}
+  return body;
+}
+
+// ==================== 1. STATE & CONSTANTS ====================
+let CURRENT_TAB = 'topics';
+let REDLINES = {
+  zero_tolerance_words: ['民主', '人权', '台湾地区领导人', '台湾地区副领导人'],
+  banned_taiwan_terms: ['台湾总统', '台总统', '台湾政府', '台政府', '台湾国防部', '台国防部', '台湾外交部', '台外交部', '中华民国', '中台关系', '中台冲突', '中台战争', '台湾人民', '入侵台湾', '侵台'],
+  banned_style_words: ['点破', '攥着', '死攥', '刺眼', '扎眼', '啃下', '吃相'],
+  zhang_exceptions: ['秋后算账', '账单', '账户', '账本', '账目', '对账', '结账', '报账', '转账', '台账', '坏账', '呆账', '欠账', '赊账', '流水账', '总账', '分账', '入账', '到账', '进账', '出账', '记账', '查账', '销账', '平账', '呆坏账', '财务账'],
+  xi_exceptions: ['游戏', '戏剧', '戏曲', '戏院', '戏服', '拍戏', '马戏', '儿戏', '嬉戏', '调戏', '皮影戏', '京剧戏', '花鼓戏', '戏称', '戏言', '戏谑', '恶作剧戏'],
+  geo_normalize: {'尖阁诸岛': '钓鱼岛', '尖阁列岛': '钓鱼岛', '南中国海': '南海', '西菲律宾海': '南海', '斯卡伯勒浅滩': '黄岩岛', '第二托马斯礁': '仁爱礁'},
+  ai_greasy_tails: ['彻底', '傻眼', '看懵', '慌了', '干瞪眼', '坐不住', '泡汤', '画大饼', '急眼'],
+  banned_bureaucratic_tails: ['迎窗口', '迎转机', '提前洗牌'],
+  banned_bureaucratic_debris: ['领到问卷', '发放问卷', '官方问卷', '初步调查', '修正案', '初裁', '无效票', '弃权票', 'H200', 'B200', 'H100', 'GB200', '皇冠明珠', '对此一无所知'],
+  fake_four_char_openers: ['核牌上桌', '民意倒戈', '黑幕炸了', '失态了', '风向变了', '轮到欧盟了', '卡不住了', '变天了', '警报拉响', '大戏开场'],
+};
+let TOPIC_DAYS = [];
+let DRAFT_DATES = [];
+let DAY_DOC = null;
+let TOPIC_FILTER = 'all';
+let SHOW_BACKUPS = false;
+
+let DRAFTS = [];
+let CUR_DRAFT = null;
+let EDIT_MODE = 'card';
+let TARGET_TIER = 2500;
+let DRAFT_SAVE_TIMER = null;
+let CLOUD_DAY_SAVE_TIMER = null;
+let LAST_FLASH_RES = null;
+
+// Undo / Redo 30-step stack
+const UNDO_MAX = 30;
+let UNDO_STACK = [];
+let REDO_STACK = [];
+
+// Keyboard focus tracking in Tab 2
+let FOCUS_PARA_IDX = 0;
+let FOCUS_SENT_IDX = -1;
+let ACTIVE_EDIT_PARA = -1;
+
+// Writer polling state
+let WRITER_POLL_TIMER = null;
+let LAST_WRITER_DONE_COUNT = -1;
+let WRITER_STATUS_DOC = null;
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.style.display = 'none', 2500);
+}
+function escHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function setSaveState(txt) {
+  document.getElementById('saveState').textContent = txt;
+}
+function countChars(str) {
+  return String(str || '').replace(/\s+/g, '').length;
+}
+function stripMdInline(str) {
+  return String(str || '').trim()
+    .replace(/^#{1,6}\s+/, '')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/__([^_]+)__/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^>\s*/, '')
+    .trim();
+}
+async function api(url, opts) {
+  const res = await fetch(url, opts);
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// ==================== 2. SENTENCE SOFT-DELETE HELPERS ====================
+function splitTextToSentences(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return [];
+  const matches = raw.match(/[^。！？!?]+[。！？!?”’"']*/g);
+  if (!matches || !matches.length) return [{text: raw, deleted: false}];
+  return matches.filter(x => x.trim()).map(x => ({text: x, deleted: false}));
+}
+
+function ensureParagraphSentences(p) {
+  if (!Array.isArray(p.sentences) || !p.sentences.length) {
+    p.sentences = splitTextToSentences(p.text || '');
+  }
+  return p.sentences;
+}
+
+function recomputeParaText(p) {
+  if (Array.isArray(p.sentences) && p.sentences.length) {
+    p.text = p.sentences.filter(s => !s.deleted).map(s => s.text || '').join('').trim();
+  }
+  return p.text || '';
+}
+
+function normalizeDraftSentences(draft) {
+  if (!draft || !Array.isArray(draft.paragraphs)) return;
+  for (const p of draft.paragraphs) {
+    ensureParagraphSentences(p);
+    recomputeParaText(p);
+  }
+}
+
+// ==================== 3. CLIENT-SIDE 0-TOKEN AUDIT & FLASH CHECK ====================
+function checkTitleRedlines(text) {
+  const t = (text || '').trim();
+  const errs = [];
+  if (!t) return errs;
+  for (const w of (REDLINES.zero_tolerance_words || [])) if (t.includes(w)) errs.push(`禁词:${w}`);
+  for (const w of (REDLINES.banned_taiwan_terms || [])) if (t.includes(w) && !errs.some(e => e.includes(w))) errs.push(`涉台:${w}`);
+  for (const w of (REDLINES.cn_company_js_list || [])) if (t.includes(w)) { errs.push(`具名中企:${w}`); break; }
+  for (const w of (REDLINES.banned_style_words || [])) if (t.includes(w)) errs.push(`套词:${w}`);
+  let tz = t;
+  for (const ex of (REDLINES.zhang_exceptions || [])) tz = tz.split(ex).join('');
+  if (tz.includes('账')) errs.push('禁账比喻');
+  let tx = t;
+  for (const ex of (REDLINES.xi_exceptions || [])) tx = tx.split(ex).join('');
+  if (tx.includes('戏')) errs.push('禁戏比喻');
+  for (const w of (REDLINES.ai_greasy_tails || [])) if (t.includes(w)) { errs.push(`油腻:${w}`); break; }
+  for (const w of (REDLINES.banned_bureaucratic_tails || [])) if (t.includes(w)) { errs.push(`公文:${w}`); break; }
+  for (const w of (REDLINES.banned_bureaucratic_debris || [])) if (t.includes(w)) { errs.push(`伪细节:${w}`); break; }
+  if (t.endsWith('？') || t.endsWith('?')) errs.push('禁问号尾');
+  const firstClause = t.split(/[，,：:！？!?；;]/)[0] || '';
+  for (const fo of (REDLINES.fake_four_char_openers || [])) if (firstClause === fo) { errs.push(`假四字头:${fo}`); break; }
+  for (const [wrong, right] of Object.entries(REDLINES.geo_normalize || {})) if (t.includes(wrong)) errs.push(`${wrong}→${right}`);
+  return errs;
+}
+
+const DUAL_SRC_JS_RE = /^据[^，。！？]{2,25}(?:和|与|及|、)[^，。！？]{2,25}(?:报道|披露|消息|称)/;
+const WEAPON_CODE_JS_RE = /(?:歼-?\d+[A-Za-z]*|[A-Za-z]+-?\d+[A-Za-z]*|G\d+|C\d+|S\d+|B\d+|F\d+|055|052D|075|076|3D)/g;
+const DATE_NUM_JS_RE = /(?:19|20)\d{2}年?|\d{1,2}月(?:\d{1,2}日)?/g;
+
+function computeClientAudit(draft) {
+  const title = (draft.title || '').trim();
+  const paras = draft.paragraphs || [];
+  const active = [];
+  const secSet = new Set();
+  let bodyChars = 0;
+  paras.forEach((p, idx) => {
+    if (p.deleted) return;
+    const eff = recomputeParaText(p);
+    if (!eff) return;
+    active.push({idx, p, text: eff});
+    secSet.add(p.sectionIdx || 0);
+    bodyChars += countChars(eff);
+  });
+
+  const issues = [];
+  const add = (paraIdx, severity, category, match, hint) => issues.push({paraIdx, severity, category, match, hint});
+  const checkBlock = (pIdx, txt, isTitle) => {
+    if (!txt) return;
+    for (const w of (REDLINES.zero_tolerance_words || [])) if (txt.includes(w)) add(pIdx, 'error', '零容忍禁词', w, `必须删除或替换「${w}」`);
+    for (const w of (REDLINES.banned_taiwan_terms || [])) if (txt.includes(w) && !(REDLINES.zero_tolerance_words || []).includes(w)) add(pIdx, 'error', '涉台红线', w, REDLINES.taiwan_hint || '改「赖清德 / 台当局」');
+    for (const co of (REDLINES.cn_company_js_list || [])) {
+      if (txt.includes(co)) {
+        if (!isTitle && title.includes(co)) continue;
+        add(pIdx, 'error', '具名中企', co, `非主线中企「${co}」改泛称`);
+        break;
+      }
+    }
+    for (const w of (REDLINES.banned_style_words || [])) if (txt.includes(w)) add(pIdx, 'error', '禁用套词', w, `删改「${w}」`);
+    let tz = txt;
+    for (const ex of (REDLINES.zhang_exceptions || [])) tz = tz.split(ex).join('');
+    if (tz.includes('账')) add(pIdx, 'error', '禁账比喻', '账', '除秋后算账与财务词外禁账比喻');
+    let tx = txt;
+    for (const ex of (REDLINES.xi_exceptions || [])) tx = tx.split(ex).join('');
+    if (tx.includes('戏')) add(pIdx, 'error', '禁戏比喻', '戏', '禁大戏/唱戏/戏码类比喻');
+    for (const [wrong, right] of Object.entries(REDLINES.geo_normalize || {})) if (txt.includes(wrong)) add(pIdx, 'error', '地名规范', wrong, `改为「${right}」`);
+    if (!isTitle) {
+      if (DUAL_SRC_JS_RE.test(txt.trim())) add(pIdx, 'error', '双出处', txt.trim().slice(0, 20), '首句只保留一个主出处');
+      const nums = (txt.replace(WEAPON_CODE_JS_RE, '').replace(DATE_NUM_JS_RE, '').match(/\d+(?:\.\d+)?%?/g) || []);
+      if (nums.length >= 5) add(pIdx, 'warn', '数字偏密', `${nums.length}个数字`, `单段含 ${nums.length} 个数字，建议精简`);
+    }
+  };
+  checkBlock(-1, title, true);
+  for (const a of active) checkBlock(a.idx, a.text, false);
+
+  return {
+    titleChars: countChars(title),
+    bodyChars,
+    activeParagraphs: active.length,
+    totalParagraphs: paras.length,
+    sectionCount: secSet.size,
+    targets: { '2500': bodyChars - 2500, '2000': bodyChars - 2000, '1650': bodyChars - 1650 },
+    errorCount: issues.filter(x => x.severity === 'error').length,
+    warnCount: issues.filter(x => x.severity === 'warn').length,
+    issues,
+  };
+}
+
+// Pure Browser JS 3-Layer Incremental Flash Check (mirrors scripts/flash_check_draft.py)
+const JS_DUP_FIXES = [
+  ['已经经','已经'],['正在在','正在'],['可以以','可以'],['可能能','可能'],['应该该','应该'],
+  ['必须须','必须'],['需要要','需要'],['没有有','没有'],['不是是','不是'],['不会会','不会'],
+  ['不能能','不能'],['还是是','还是'],['就是是','就是'],['只是是','只是'],['但是是','但是'],
+  ['因为为','因为'],['所以以','所以'],['如果果','如果'],['虽然然','虽然'],['而且且','而且'],
+  ['不过过','不过'],['甚至至','甚至'],['或者者','或者'],['以及及','以及'],['非常常','非常'],
+  ['的的','的'],['了了','了'],['在在','在'],['把把','把'],['被被','被'],['将将','将'],['向向','向'],['从从','从'],
+];
+const JS_DUP_SAFE = ['实实在在','明明白白','高高在上','和和气气','和和美美','了了分明','了了无几','一目了然','不了了之','直截了当'];
+const JS_IME_FIXES = {
+  '一但':'一旦','即然':'既然','走头无路':'走投无路','迫不急待':'迫不及待','不可思意':'不可思议',
+  '变本加利':'变本加厉','变本加历':'变本加厉','一如继往':'一如既往','不记其数':'不计其数','无精打彩':'无精打采',
+  '按步就班':'按部就班','直接了当':'直截了当','原形必露':'原形毕露','挺而走险':'铤而走险','谈笑风声':'谈笑风生',
+  '出奇不意':'出其不意','蜂涌而至':'蜂拥而至','纷至踏来':'纷至沓来','竭泽而鱼':'竭泽而渔','默守成规':'墨守成规',
+  '震憾':'震撼','宣泻':'宣泄','松驰':'松弛','脉博':'脉搏','融汇贯通':'融会贯通','陷井':'陷阱',
+  '签暑':'签署','制栽':'制裁','罢勉':'罢免','弹核':'弹劾','挑畔':'挑衅','布署':'部署',
+};
+const JS_PUNCT_FIXES = [
+  ['，。','。'],['。，','。'],['，，','，'],['、、','、'],['；。','。'],
+  ['，；','；'],['：。','。'],['？。','？'],['！。','！'],['，！','！'],['，？','？'],['。。','。'],
+];
+
+function runClientFlashCheck(draft) {
+  const t0 = performance.now();
+  const title = (draft.title || '').trim();
+  const origTitle = (draft.originalTitle || title).trim();
+  const paras = (draft.paragraphs || []).map(p => ({ ...p, text: recomputeParaText(p) }));
+  const sourceUrls = draft.source_urls || [];
+  const baselineAll = paras.map(p => (p.originalText != null ? p.originalText : (p.text || ''))).join('\n');
+
+  const findings = [];
+  const stats = {
+    totalParagraphs: paras.length,
+    unchangedParagraphs: 0,
+    modifiedParagraphs: 0,
+    deletedParagraphs: 0,
+    titleModified: title !== origTitle,
+  };
+
+  const scanTypos = (pIdx, txt, isTitle, isMod) => {
+    if (!txt) return;
+    for (const [pat, rep] of JS_DUP_FIXES) {
+      let pos = txt.indexOf(pat);
+      while (pos >= 0) {
+        const ctx = txt.slice(Math.max(0, pos - 4), Math.min(txt.length, pos + pat.length + 4));
+        if (!JS_DUP_SAFE.some(s => ctx.includes(s))) {
+          findings.push({
+            paraIdx: pIdx, layer: 'typo', severity: 'error', category: '错别字/叠字',
+            match: pat, hint: `疑似多字/叠字笔误「${pat}」，建议改为「${rep}」`,
+            quickFix: {paraIdx: pIdx, old: pat, new: rep},
+          });
+          break;
+        }
+        pos = txt.indexOf(pat, pos + 1);
+      }
+    }
+    const m3 = txt.match(/([\u4e00-\u9fff])\1\1/);
+    if (m3) {
+      findings.push({
+        paraIdx: pIdx, layer: 'typo', severity: 'error', category: '错别字/叠字',
+        match: m3[0], hint: `连续三字笔误「${m3[0]}」，建议删去多余重复字`,
+        quickFix: {paraIdx: pIdx, old: m3[0], new: m3[0].slice(0, 2)},
+      });
+    }
+    const noEll = txt.replace(/……/g, '  ').replace(/\.\.\./g, '   ');
+    for (const [bp, gp] of JS_PUNCT_FIXES) {
+      if (noEll.includes(bp)) {
+        findings.push({
+          paraIdx: pIdx, layer: 'typo', severity: 'error', category: '标点粘连',
+          match: bp, hint: `标点粘连「${bp}」，建议一键改为「${gp}」`,
+          quickFix: {paraIdx: pIdx, old: bp, new: gp},
+        });
+      }
+    }
+    for (const [l, r, lbl] of [['“','”','双引号'],['（','）','中文括号'],['《','》','书名号'],['「','」','直角引号']]) {
+      const lc = txt.split(l).length - 1, rc = txt.split(r).length - 1;
+      if (lc !== rc) {
+        findings.push({
+          paraIdx: pIdx, layer: 'typo', severity: 'error', category: '符号未闭合',
+          match: l + r, hint: `${lbl}数量不匹配（${l}:${lc} / ${r}:${rc}）`,
+        });
+      }
+    }
+    if (isMod || isTitle) {
+      for (const [w, r] of Object.entries(JS_IME_FIXES)) {
+        if (txt.includes(w)) {
+          findings.push({
+            paraIdx: pIdx, layer: 'typo', severity: 'error', category: '疑似同音错字',
+            match: w, hint: `疑似输入法同音笔误「${w}」，建议改为「${r}」`,
+            quickFix: {paraIdx: pIdx, old: w, new: r},
+          });
+        }
+      }
+    }
+    if (!isTitle && isMod) {
+      if (/^[，,、；;。！？!?]/.test(txt.trim())) {
+        const ch = txt.trim()[0];
+        findings.push({
+          paraIdx: pIdx, layer: 'typo', severity: 'error', category: '删半句残茬',
+          match: txt.trim().slice(0, 4), hint: '段首残留孤立标点（疑似快删半句未清干净）',
+          quickFix: {paraIdx: pIdx, old: ch, new: ''},
+        });
+      }
+      const sents = txt.match(/[^。！？!?]+[。！？!?]?/g) || [];
+      for (const s of sents) {
+        if (/(?:但是|不过|因为|由于|而且|并且|虽然|尽管|如果|假如|或者|以及|甚至|根据|关于|不仅|不但)[，,。！？!?]?$/.test(s.trim())) {
+          findings.push({
+            paraIdx: pIdx, layer: 'typo', severity: 'warn', category: '删半句残茬',
+            match: s.trim().slice(-12), hint: `句尾停在悬空连词处「${s.trim().slice(-12)}」，疑似删半句留下残片`,
+          });
+        }
+      }
+    }
+  };
+
+  // Title: pure typos & punct only
+  scanTypos(-1, title, true, title !== origTitle);
+
+  const roleRe = /(?:副总统|前总统|总统|总理|首相|副首相|国防部长|防长|外交部长|外长|财政部长|财长|商务部长|司法部长|内政部长|参议长|众议长|资深参议员|参议员|众议员|议员|总司令|司令|主席|律师|检察官|大使|发言人|市长|省长|州长|部长|局长)((?:(?![在已被将向对就于为与和说称表指批痛宣下发提要拒刚却又也都还很正再曾没不把让给从到的了地得有是])[\u4e00-\u9fff]){2,4}(?:·(?:(?![在已被将向对就于为与和说称表指批痛宣下发提要拒刚却又也都还很正再曾没不把让给从到的了地得有是])[\u4e00-\u9fff]){2,5})?)/g;
+  const anaphoraRe = /(?:这位|这名|该名|这几位|这\d+名|上述|这项|这一|这份|这家|该)(?:防长|总统|副总统|总理|首相|议员|参议员|众议员|部长|司令|官员|高官|法官|律师|政客|机构|部门|企业|公司|法院|法庭|法案|裁决|协议|决定|清单|计划|报告|指控|表决)/;
+  const bridgeRe = /^(?:次日|当天|当晚|同一天|表决当天|裁决公布后|此后不久|她表示|他表示|他痛批|她痛批|他们)/;
+  const newFactNumRe = /(?:20\d{2}年\d{1,2}月(?:\d{1,2}日)?|\d{1,2}月\d{1,2}日|\d+(?:\.\d+)?(?:%|万亿|亿美元|亿比索|亿日元|亿欧元|亿元|亿|万|个基点|个百分点|票|名|人|天|架|艘|枚|公里|海里|倍))/g;
+
+  paras.forEach((p, idx) => {
+    const cur = (p.text || '').trim();
+    const orig = (p.originalText != null ? p.originalText : cur).trim();
+    if (p.deleted || (orig && !cur)) {
+      stats.deletedParagraphs++;
+      return;
+    }
+    const isMod = cur !== orig;
+    if (isMod) stats.modifiedParagraphs++;
+    else stats.unchangedParagraphs++;
+
+    scanTypos(idx, cur, false, isMod);
+    if (isMod) {
+      // Redlines on modified paragraph
+      const paraAudit = computeClientAudit({ title, paragraphs: [{ text: cur, deleted: false }] });
+      for (const iss of paraAudit.issues) {
+        if (iss.paraIdx >= 0 && iss.severity === 'error') {
+          findings.push({
+            paraIdx: idx, layer: 'redline', severity: 'error',
+            category: iss.category, match: iss.match, hint: iss.hint,
+          });
+        }
+      }
+      // New facts on newly typed sentences
+      const origSents = new Set((orig.match(/[^。！？!?]+[。！？!?]?/g) || []).map(x => x.trim()));
+      const curSents = (cur.match(/[^。！？!?]+[。！？!?]?/g) || []).map(x => x.trim());
+      for (const s of curSents) {
+        if (origSents.has(s)) continue;
+        const unv = [];
+        for (const m of s.matchAll(newFactNumRe)) {
+          if (!baselineAll.includes(m[0]) && !unv.includes(m[0])) unv.push(m[0]);
+        }
+        if (unv.length) {
+          findings.push({
+            paraIdx: idx, layer: 'new_fact', severity: 'info', category: '新增事实提醒',
+            match: unv.slice(0, 4).join('、'), sentence: s.slice(0, 90),
+            sourceUrls: sourceUrls.slice(0, 3),
+            hint: `手改句新增底本未见数字/日期（${unv.slice(0, 4).join('、')}），请点原链核对。`,
+          });
+        }
+      }
+    }
+  });
+
+  // Layer 2: Deleted paragraph coherence
+  paras.forEach((p, delIdx) => {
+    const cur = (p.text || '').trim();
+    const delTxt = (p.originalText || cur).trim();
+    if (!(p.deleted || (delTxt && !cur)) || !delTxt) return;
+    const priorTxt = paras.slice(0, delIdx).filter(x => !x.deleted && x.text).map(x => x.text).join('\n');
+    const afterKept = paras.map((x, i) => ({i, text: (x.text || '').trim(), del: x.deleted}))
+      .filter(x => x.i > delIdx && !x.del && x.text).slice(0, 4);
+    if (!afterKept.length) return;
+
+    const firstPersons = [];
+    for (const m of delTxt.matchAll(roleRe)) {
+      const full = m[0], shortN = m[1].split('·')[0];
+      if (shortN.length >= 2 && !priorTxt.includes(full) && !priorTxt.includes(shortN)) {
+        firstPersons.push([full, shortN]);
+      }
+    }
+    for (const nxt of afterKept) {
+      for (const [full, shortN] of firstPersons) {
+        if (nxt.text.includes(shortN) && !nxt.text.includes(full)) {
+          findings.push({
+            paraIdx: nxt.i, deletedParaIdx: delIdx, layer: 'coherence', severity: 'warn',
+            category: '删段衔接提醒', match: `P${delIdx+1}首见「${full}」→ P${nxt.i+1}无头简称「${shortN}」`,
+            hint: `您删掉了 P${delIdx+1}（首次介绍「${full}」），建议在 P${nxt.i+1} 补全职务或恢复关键句。`,
+          });
+          break;
+        }
+      }
+      const ma = nxt.text.match(anaphoraRe);
+      if (ma && (nxt.i === afterKept[0].i || firstPersons.length)) {
+        findings.push({
+          paraIdx: nxt.i, deletedParaIdx: delIdx, layer: 'coherence', severity: 'warn',
+          category: '删段衔接提醒', match: `删P${delIdx+1}后 P${nxt.i+1}指代悬空「${ma[0]}」`,
+          hint: `P${delIdx+1} 被删后，P${nxt.i+1} 的「${ma[0]}」可能失去前文所指对象。`,
+        });
+      }
+      if (nxt.i === afterKept[0].i) {
+        const mb = nxt.text.match(bridgeRe);
+        if (mb) {
+          findings.push({
+            paraIdx: nxt.i, deletedParaIdx: delIdx, layer: 'coherence', severity: 'warn',
+            category: '删段衔接提醒', match: `删P${delIdx+1}后 P${nxt.i+1}段首「${mb[0]}」断茬`,
+            hint: `P${nxt.i+1} 开头用「${mb[0]}」承接被删的 P${delIdx+1}，建议补背景。`,
+          });
+        }
+      }
+    }
+  });
+
+  const elapsedMs = Math.round((performance.now() - t0) * 100) / 100;
+  return {
+    ok: findings.length === 0,
+    elapsedMs,
+    mode: 'client-js',
+    issueCount: findings.length,
+    errorCount: findings.filter(x => x.severity === 'error').length,
+    warnCount: findings.filter(x => x.severity === 'warn').length,
+    infoCount: findings.filter(x => x.severity === 'info').length,
+    quickFixCount: findings.filter(x => x.quickFix).length,
+    stats,
+    issues: findings,
+  };
+}
+
+// ==================== 4. ZERO-DEPENDENCY PURE JS .DOCX BUILDER ====================
+const CRC32_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32Bytes(u8) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < u8.length; i++) c = CRC32_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+function buildStoreZipUint8(files) {
+  // files: [{name: string, bytes: Uint8Array}]
+  const enc = new TextEncoder();
+  const localChunks = [];
+  const centralChunks = [];
+  let offset = 0;
+
+  for (const f of files) {
+    const nameBytes = enc.encode(f.name);
+    const data = f.bytes;
+    const crc = crc32Bytes(data);
+    const size = data.length;
+
+    const lh = new Uint8Array(30 + nameBytes.length);
+    const ldv = new DataView(lh.buffer);
+    ldv.setUint32(0, 0x04034b50, true); // Local file header signature
+    ldv.setUint16(4, 20, true);         // Version needed
+    ldv.setUint16(6, 0x0800, true);     // UTF-8 flag
+    ldv.setUint16(8, 0, true);          // Compression method: STORE
+    ldv.setUint16(10, 0, true);         // Mod time
+    ldv.setUint16(12, 0x5621, true);    // Mod date
+    ldv.setUint32(14, crc, true);
+    ldv.setUint32(18, size, true);
+    ldv.setUint32(22, size, true);
+    ldv.setUint16(26, nameBytes.length, true);
+    ldv.setUint16(28, 0, true);
+    lh.set(nameBytes, 30);
+    localChunks.push(lh, data);
+
+    const ch = new Uint8Array(46 + nameBytes.length);
+    const cdv = new DataView(ch.buffer);
+    cdv.setUint32(0, 0x02014b50, true); // Central dir signature
+    cdv.setUint16(4, 20, true);         // Version made by
+    cdv.setUint16(6, 20, true);         // Version needed
+    cdv.setUint16(8, 0x0800, true);     // UTF-8 flag
+    cdv.setUint16(10, 0, true);         // STORE
+    cdv.setUint16(12, 0, true);
+    cdv.setUint16(14, 0x5621, true);
+    cdv.setUint32(16, crc, true);
+    cdv.setUint32(20, size, true);
+    cdv.setUint32(24, size, true);
+    cdv.setUint16(28, nameBytes.length, true);
+    cdv.setUint16(30, 0, true);
+    cdv.setUint16(32, 0, true);
+    cdv.setUint16(34, 0, true);
+    cdv.setUint16(36, 0, true);
+    cdv.setUint32(38, 0, true);
+    cdv.setUint32(42, offset, true);
+    ch.set(nameBytes, 46);
+    centralChunks.push(ch);
+
+    offset += lh.length + data.length;
+  }
+
+  const centralSize = centralChunks.reduce((a, b) => a + b.length, 0);
+  const eocd = new Uint8Array(22);
+  const edv = new DataView(eocd.buffer);
+  edv.setUint32(0, 0x06054b50, true);
+  edv.setUint16(4, 0, true);
+  edv.setUint16(6, 0, true);
+  edv.setUint16(8, files.length, true);
+  edv.setUint16(10, files.length, true);
+  edv.setUint32(12, centralSize, true);
+  edv.setUint32(16, offset, true);
+  edv.setUint16(20, 0, true);
+
+  const totalLen = offset + centralSize + eocd.length;
+  const out = new Uint8Array(totalLen);
+  let pos = 0;
+  for (const c of [...localChunks, ...centralChunks, eocd]) {
+    out.set(c, pos);
+    pos += c.length;
+  }
+  return out;
+}
+
+function escXml(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function buildDocxUint8FromXmlParts(xmlParts) {
+  const enc = new TextEncoder();
+  const docXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:body>' + xmlParts.join('') +
+    '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>' +
+    '<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr></w:body></w:document>';
+  const contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '</Types>';
+  const rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+    '</Relationships>';
+  return buildStoreZipUint8([
+    {name: '[Content_Types].xml', bytes: enc.encode(contentTypes)},
+    {name: '_rels/.rels', bytes: enc.encode(rels)},
+    {name: 'word/document.xml', bytes: enc.encode(docXml)},
+  ]);
+}
+
+function buildDocxBlobInBrowser(draft) {
+  const title = stripMdInline(draft.title || '未命名稿件');
+  const sig = computeResolvedSig(draft);
+  const paras = (draft.paragraphs || []).filter(p => !p.deleted).map(p => ({
+    sectionIdx: p.sectionIdx || 0,
+    text: stripMdInline(recomputeParaText(p)),
+  })).filter(p => p.text);
+
+  const parts = [];
+  parts.push(
+    '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="120" w:after="200" w:line="360" w:lineRule="auto"/></w:pPr>' +
+    '<w:r><w:rPr><w:rFonts w:eastAsia="微软雅黑" w:ascii="Calibri" w:hAnsi="Calibri"/><w:b/><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr>' +
+    `<w:t xml:space="preserve">${escXml(title)}</w:t></w:r></w:p>`
+  );
+  if (sig) {
+    parts.push(
+      '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="220" w:line="300" w:lineRule="auto"/></w:pPr>' +
+      '<w:r><w:rPr><w:rFonts w:eastAsia="宋体" w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:color w:val="444444"/></w:rPr>' +
+      `<w:t xml:space="preserve">${escXml(sig)}</w:t></w:r></w:p>`
+    );
+  }
+  let prevSec = null;
+  for (const p of paras) {
+    if (prevSec !== null && p.sectionIdx !== prevSec) {
+      parts.push('<w:p><w:pPr><w:spacing w:before="0" w:after="120"/></w:pPr></w:p>');
+    }
+    prevSec = p.sectionIdx;
+    parts.push(
+      '<w:p><w:pPr><w:spacing w:before="0" w:after="160" w:line="360" w:lineRule="auto"/><w:ind w:firstLine="480"/></w:pPr>' +
+      '<w:r><w:rPr><w:rFonts w:eastAsia="宋体" w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr>' +
+      `<w:t xml:space="preserve">${escXml(p.text)}</w:t></w:r></w:p>`
+    );
+  }
+  const u8 = buildDocxUint8FromXmlParts(parts);
+  return new Blob([u8], {type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+
+function buildPlainLinesDocxBlob(lines) {
+  const parts = lines.map(ln =>
+    '<w:p><w:pPr><w:spacing w:before="0" w:after="100" w:line="320" w:lineRule="auto"/></w:pPr>' +
+    '<w:r><w:rPr><w:rFonts w:eastAsia="微软雅黑" w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr>' +
+    `<w:t xml:space="preserve">${escXml(ln)}</w:t></w:r></w:p>`
+  );
+  return new Blob([buildDocxUint8FromXmlParts(parts)], {type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+
+function triggerBlobDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+}
+
+// ==================== 5. INIT, QUOTA & WRITER POLLING ====================
+async function refreshQuotaPill() {
+  if (IS_CLOUD) return;
+  try {
+    const q = await api('/api/quota');
+    const pill = document.getElementById('quotaPill');
+    if (q && q.ok && q.weeklyRemainingPercent != null) {
+      const rem = q.weeklyRemainingPercent;
+      const stopRem = q.remainingStopThreshold ?? 6;
+      pill.textContent = `周余 ${rem}% · ${stopRem}%熔断线`;
+      pill.classList.remove('hidden', 'warn', 'danger');
+      if (rem <= stopRem + 2) pill.classList.add('danger');
+      else if (rem <= 15) pill.classList.add('warn');
+    }
+  } catch (_) {}
+}
+
+async function init() {
+  const mb = document.getElementById('modeBadge');
+  if (IS_CLOUD) {
+    mb.textContent = '☁️ 云端';
+    mb.className = 'mode-badge cloud';
+    document.getElementById('cloudCfgBtn').classList.remove('hidden');
+  } else {
+    mb.textContent = '🏠 本地';
+    mb.className = 'mode-badge local';
+    refreshQuotaPill();
+    setInterval(refreshQuotaPill, 30000);
+  }
+
+  try {
+    if (IS_CLOUD) {
+      if (!getCloudToken()) { showCloudBanner('请粘贴 GitHub Token 以连接私有库'); return; }
+      const [red, idxRes, bundleIdx] = await Promise.all([
+        ghReadJson('rules/shared_redlines.json', true),
+        ghReadJson('data/days/index.json', false),
+        ghReadJson('data/drafts_bundle/index.json', true),
+      ]);
+      if (red) REDLINES = red;
+      TOPIC_DAYS = (idxRes && idxRes.days || []).map(d => typeof d === 'string' ? d : d.date);
+      DRAFT_DATES = (bundleIdx && bundleIdx.dates) || TOPIC_DAYS.slice();
+      hideCloudBanner();
+    } else {
+      const [red, daysRes, draftDatesRes] = await Promise.all([
+        api('/api/redlines'),
+        api('/api/days'),
+        api('/api/draft-dates'),
+      ]);
+      REDLINES = red;
+      TOPIC_DAYS = (daysRes.days || []).map(d => typeof d === 'string' ? d : d.date);
+      DRAFT_DATES = draftDatesRes.dates || [];
+    }
+    populateDateSelect();
+    if (TOPIC_DAYS.length) {
+      await loadDay(TOPIC_DAYS[0]);
+      pollWriterStatus(TOPIC_DAYS[0]);
+    }
+  } catch (e) {
+    setSaveState('连接失败');
+    if (!IS_CLOUD) toast('初始化失败: ' + e.message);
+  }
+}
+
+function populateDateSelect() {
+  const sel = document.getElementById('daySelect');
+  const list = CURRENT_TAB === 'topics' ? TOPIC_DAYS : (DRAFT_DATES.length ? DRAFT_DATES : TOPIC_DAYS);
+  const prev = sel.value;
+  sel.innerHTML = list.map(d => `<option value="${d}">${d}</option>`).join('');
+  if (list.includes(prev)) sel.value = prev;
+}
+
+async function switchTab(tab) {
+  CURRENT_TAB = tab;
+  document.body.classList.toggle('on-drafts-tab', tab === 'drafts');
+  document.getElementById('tabBtn1').classList.toggle('active', tab === 'topics');
+  document.getElementById('tabBtn2').classList.toggle('active', tab === 'drafts');
+  document.getElementById('tabTopics').classList.toggle('hidden', tab !== 'topics');
+  document.getElementById('tabDrafts').classList.toggle('hidden', tab !== 'drafts');
+  populateDateSelect();
+  await onDateChange();
+}
+
+async function onDateChange() {
+  const d = document.getElementById('daySelect').value;
+  if (!d) return;
+  if (CURRENT_TAB === 'topics') await loadDay(d);
+  else await loadDrafts(d);
+  pollWriterStatus(d);
+}
+
+// ==================== 6. TAB 1: TOPICS & AUTO-WRITER LINKAGE ====================
+async function loadDay(day) {
+  setSaveState('加载中...');
+  if (IS_CLOUD) {
+    DAY_DOC = await ghReadJson(`data/days/${day}.json`, false);
+  } else {
+    DAY_DOC = await api(`/api/day/${encodeURIComponent(day)}`);
+  }
+  setSaveState(IS_CLOUD ? '☁️ 已同步' : '已同步');
+  renderTopics();
+}
+
+function setTopicFilter(f, btn) {
+  TOPIC_FILTER = f;
+  document.querySelectorAll('#tabTopics .toolbar button.pill').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderTopics();
+}
+
+function getFinalTitle(it) {
+  if (Array.isArray(it.selectedTitles) && it.selectedTitles[0]) return it.selectedTitles[0];
+  if (it.userTitle && it.userTitle.length >= 10) return it.userTitle;
+  const c0 = it.titlePack && it.titlePack.candidates && it.titlePack.candidates[0];
+  return (c0 && c0.text) ? c0.text : (it.title || '');
+}
+function getPrimaryUrl(it) {
+  if (it.primaryUrl) return it.primaryUrl;
+  if (it.sources && it.sources[0] && it.sources[0].url) return it.sources[0].url;
+  return '';
+}
+
+function renderTopics() {
+  if (!DAY_DOC) return;
+  const items = DAY_DOC.items || [];
+  const pickedCnt = items.filter(x => x.pick === 'use').length;
+  document.getElementById('topicStats').textContent = `已采用 ${pickedCnt} / 共 ${items.length} 条`;
+
+  const matchFilter = it => {
+    const pool = (it.pool || 'manual').toLowerCase();
+    if (TOPIC_FILTER === 'picked') return it.pick === 'use';
+    if (TOPIC_FILTER === 'manual') return pool !== 'auto';
+    if (TOPIC_FILTER === 'auto') return pool === 'auto';
+    return true;
+  };
+  const filtered = items.filter(matchFilter);
+  const hasRecFlag = items.some(x => x.recommended === false);
+  const primes = [], backups = [];
+  for (const it of filtered) {
+    const isRec = hasRecFlag ? (it.recommended !== false || it.pick === 'use' || it.custom) : true;
+    if (isRec) primes.push(it);
+    else backups.push(it);
+  }
+  const sortCards = arr => arr.sort((a, b) => {
+    const sa = a.pick === 'skip' ? 1 : 0, sb = b.pick === 'skip' ? 1 : 0;
+    return sa !== sb ? sa - sb : (a.order || 0) - (b.order || 0);
+  });
+  sortCards(primes); sortCards(backups);
+
+  document.getElementById('primeList').innerHTML = primes.map(renderTopicCard).join('') || '<div style="text-align:center;color:var(--muted);padding:32px;">当前筛选无条目</div>';
+  const bkBtn = document.getElementById('backupToggleBtn');
+  const bkBox = document.getElementById('backupList');
+  if (backups.length) {
+    bkBtn.classList.remove('hidden');
+    bkBtn.textContent = SHOW_BACKUPS ? `▲ 收起替补席（${backups.length} 条）` : `▼ 展开替补席 / 次优题（${backups.length} 条）`;
+    bkBox.classList.toggle('hidden', !SHOW_BACKUPS);
+    bkBox.innerHTML = SHOW_BACKUPS ? backups.map(renderTopicCard).join('') : '';
+  } else {
+    bkBtn.classList.add('hidden'); bkBox.classList.add('hidden');
+  }
+}
+
+function toggleBackups() { SHOW_BACKUPS = !SHOW_BACKUPS; renderTopics(); }
+
+function renderTopicCard(it) {
+  const id = it.id;
+  const pool = (it.pool || 'manual').toLowerCase();
+  const isUse = it.pick === 'use', isSkip = it.pick === 'skip', isMust = !!it.mustWrite;
+  const curTitle = getFinalTitle(it);
+  const url = getPrimaryUrl(it);
+  const tp = it.titlePack || {};
+  const cands = (tp.candidates || []).slice(0, 3);
+  const quotes = it.keyQuotes || [];
+  const thesis = it.thesis || tp.thesis || '';
+  const errs = checkTitleRedlines(curTitle);
+  const cls = ['topic-card', isUse ? 'picked' : '', isMust ? 'must' : '', isSkip ? 'skipped' : ''].join(' ');
+
+  return `
+  <div class="${cls}" id="card_${escHtml(id)}">
+    <div class="card-head">
+      <div class="card-meta">
+        <strong>#${it.order || 0}</strong>
+        <span class="badge ${pool === 'auto' ? 'auto' : 'manual'}">${pool === 'auto' ? '自动池' : '手动池'}</span>
+        ${it.custom ? '<span class="badge custom">直录</span>' : ''}
+        ${tp.tier === 'prime' ? '<span class="badge prime">★ 精选</span>' : ''}
+        ${tp.score ? `<span class="badge score">${tp.score}分</span>` : ''}
+        <span>${escHtml(it.dir || '')}</span>
+      </div>
+      <div class="card-actions">
+        <button class="btn-use ${isUse ? 'on' : ''}" onclick="setPick('${escHtml(id)}','use')">✓ 采用</button>
+        <button class="btn-skip ${isSkip ? 'on' : ''}" onclick="setPick('${escHtml(id)}','skip')">× 不要</button>
+        <button class="btn-star ${isMust ? 'on' : ''}" onclick="toggleMust('${escHtml(id)}')">★ 必写</button>
+        <button class="btn-ban" title="标记敏感禁推" onclick="banTopic('${escHtml(id)}')">🚫</button>
+      </div>
+    </div>
+    <div class="lead-title">${escHtml(it.title || '')}</div>
+    <div class="card-body">
+      ${quotes.length ? `<div class="quote-box"><strong>💥 原文爆点：</strong>${escHtml(quotes[0])}</div>` : ''}
+      ${thesis ? `<div class="thesis-box"><strong>🎯 成稿立意：</strong>${escHtml(thesis)}</div>` : ''}
+      ${url ? `<a class="src-link" href="${escHtml(url)}" target="_blank" rel="noopener">🔗 ${escHtml(url)}</a>` : ''}
+      <div class="title-editor-wrap">
+        <div class="title-input-row">
+          <input class="title-input" value="${escHtml(curTitle)}"
+            oninput="onInlineTitleInput('${escHtml(id)}', this)"
+            onblur="commitInlineTitle('${escHtml(id)}', this.value)"
+            onkeydown="if(event.key==='Enter'){this.blur();}" />
+        </div>
+        <div class="title-status" id="tstat_${escHtml(id)}">
+          <span>${curTitle.length} 字</span>
+          ${errs.length ? `<span class="lint-err">⚠️ ${escHtml(errs.join(' / '))}</span>` : `<span class="lint-ok">✅ 合规</span>`}
+        </div>
+        ${cands.length > 1 ? `
+          <div class="cand-pills">
+            ${cands.map((c, idx) => `
+              <button class="cand-btn ${c.text === curTitle ? 'selected' : ''}" onclick="pickCand('${escHtml(id)}', ${idx})">
+                <span><strong>#${idx+1}</strong> ${escHtml(c.text)}</span>
+                <span class="cand-tag">${escHtml(c.style || c.tag || '')} · ${(c.text||'').length}字</span>
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function onInlineTitleInput(id, inputEl) {
+  const val = inputEl.value;
+  const errs = checkTitleRedlines(val);
+  const box = document.getElementById(`tstat_${id}`);
+  if (box) {
+    box.innerHTML = `<span>${val.trim().length} 字</span>` +
+      (errs.length ? `<span class="lint-err">⚠️ ${escHtml(errs.join(' / '))}</span>` : `<span class="lint-ok">✅ 合规</span>`);
+  }
+}
+
+async function patchDay(patches, newItems = []) {
+  if (!DAY_DOC) return;
+  if (IS_CLOUD) {
+    const nowStr = new Date().toISOString().slice(0, 19) + 'Z';
+    const items = DAY_DOC.items || [];
+    for (const it of items) {
+      if (patches[it.id]) {
+        for (const [k, v] of Object.entries(patches[it.id])) {
+          if (v === null) delete it[k];
+          else it[k] = v;
+        }
+        it.pickedAt = nowStr;
+      }
+    }
+    for (const ni of newItems) {
+      if (ni && ni.id && !items.some(x => x.id === ni.id)) items.push(ni);
+    }
+    DAY_DOC.count = items.length;
+    DAY_DOC.manualCount = items.filter(x => (x.pool || 'manual') !== 'auto').length;
+    DAY_DOC.autoCount = DAY_DOC.count - DAY_DOC.manualCount;
+    renderTopics();
+    setSaveState('☁️ 待写入...');
+    clearTimeout(CLOUD_DAY_SAVE_TIMER);
+    CLOUD_DAY_SAVE_TIMER = setTimeout(async () => {
+      try {
+        setSaveState('☁️ 保存中...');
+        await ghWriteJson(`data/days/${DAY_DOC.date}.json`, DAY_DOC, `mobile: update day ${DAY_DOC.date}`);
+        setSaveState('☁️ 已存私有库');
+      } catch (e) {
+        setSaveState('☁️ 同步失败(已本地缓存)');
+        toast('云端保存失败，已暂存本地: ' + e.message);
+      }
+    }, 600);
+    return;
+  }
+
+  setSaveState('保存中...');
+  DAY_DOC = await api(`/api/day/${encodeURIComponent(DAY_DOC.date)}`, {
+    method: 'PUT',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({patches, newItems}),
+  });
+  setSaveState('已保存');
+  renderTopics();
+}
+
+async function setPick(id, val) {
+  const it = (DAY_DOC.items || []).find(x => x.id === id);
+  if (!it) return;
+  const next = it.pick === val ? null : val;
+  const patch = {pick: next};
+  if (next === 'use' && !(it.selectedTitles && it.selectedTitles.length)) {
+    patch.selectedTitles = [getFinalTitle(it)];
+    patch.selectedSource = 'auto_pick_1';
+  }
+  await patchDay({[id]: patch});
+}
+async function toggleMust(id) {
+  const it = (DAY_DOC.items || []).find(x => x.id === id);
+  if (!it) return;
+  const next = !it.mustWrite;
+  const patch = {mustWrite: next};
+  if (next && it.pick !== 'use') { patch.pick = 'use'; patch.selectedTitles = [getFinalTitle(it)]; }
+  await patchDay({[id]: patch});
+}
+async function banTopic(id) {
+  await patchDay({[id]: {pick: 'skip', skipReason: '敏感禁推'}});
+  toast('已标记敏感禁推并折起');
+}
+async function pickCand(id, idx) {
+  const it = (DAY_DOC.items || []).find(x => x.id === id);
+  const c = it && it.titlePack && it.titlePack.candidates && it.titlePack.candidates[idx];
+  if (!c) return;
+  await patchDay({[id]: {pick: 'use', selectedTitles: [c.text], selectedSource: `cand_${idx+1}`}});
+  toast(`已切换为 #${idx+1}`);
+}
+async function commitInlineTitle(id, val) {
+  const t = (val || '').trim();
+  const it = (DAY_DOC.items || []).find(x => x.id === id);
+  if (!it || !t || t === getFinalTitle(it)) return;
+  await patchDay({[id]: {pick: 'use', selectedTitles: [t], selectedSource: 'manual'}});
+  toast('定稿标题已保存');
+}
+async function quickPickRecommended() {
+  if (!DAY_DOC) return;
+  const patches = {};
+  let cnt = 0;
+  for (const it of (DAY_DOC.items || [])) {
+    if (it.recommended !== false && it.pick !== 'skip' && it.pick !== 'use') {
+      patches[it.id] = {pick: 'use', selectedTitles: [getFinalTitle(it)], selectedSource: 'quick_prime'};
+      cnt++;
+    }
+  }
+  if (!cnt) { toast('今日精选已全部预勾'); return; }
+  await patchDay(patches);
+  toast(`已一键预勾 ${cnt} 条今日精选`);
+}
+
+function openParseUrlModal() {
+  showModal(`
+    <div class="modal-head"><strong>+ 粘贴微信公众号 / 外媒直链</strong><button onclick="closeModal()">关闭</button></div>
+    <p style="font-size:12.5px;color:var(--muted);margin-top:0;">${IS_CLOUD ? '云端模式将直接把链接和标题写入今日列表，家里电脑自动同步抓正文。' : '自动调用 read_article.py 抓取正文入缓存并提取原文爆点。'}</p>
+    <input id="parseUrlInput" class="title-input" style="font-size:14px;font-weight:400;margin-bottom:8px;" placeholder="https://mp.weixin.qq.com/s/... 或外媒直链" />
+    <input id="parseTitleInput" class="title-input" style="font-size:14px;font-weight:400;" placeholder="可选：自拟标题（云端模式建议填）" />
+    <div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end;">
+      <button class="primary" onclick="submitParseUrl()">加入今日列表</button>
+    </div>
+  `);
+}
+
+async function submitParseUrl() {
+  const url = (document.getElementById('parseUrlInput').value || '').trim();
+  const customTitle = (document.getElementById('parseTitleInput').value || '').trim();
+  if (!url.startsWith('http')) { toast('请输入有效 URL'); return; }
+  if (IS_CLOUD) {
+    const day = DAY_DOC.date;
+    const nid = `${day}-c${Math.random().toString(16).slice(2, 6)}`;
+    const item = {
+      id: nid, order: (DAY_DOC.items || []).length + 1, pool: 'manual', custom: true, recommended: true,
+      kind: '临时补录', dir: url.includes('mp.weixin.qq.com') ? '微信直录' : '外媒直录',
+      title: customTitle || url.slice(0, 60), story: '', primaryUrl: url,
+      sources: [{name: '原站', url}], pick: 'use', selectedTitles: [customTitle || url.slice(0, 60)],
+      selectedSource: 'manual', pickedAt: new Date().toISOString().slice(0, 19) + 'Z',
+    };
+    closeModal();
+    await patchDay({}, [item]);
+    toast('已加入今日列表并同步私有库');
+    return;
+  }
+  setSaveState('抓网解析中...');
+  try {
+    const res = await api('/api/parse-url', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({url, customTitle, date: DAY_DOC.date, save: true}),
+    });
+    closeModal();
+    await loadDay(DAY_DOC.date);
+    toast(`解析成功 [${res.cache.read_status}]`);
+  } catch (e) { toast('解析失败: ' + e.message); }
+}
+
+function openExportModal() {
+  if (!DAY_DOC) return;
+  const picked = (DAY_DOC.items || []).filter(x => x.pick === 'use').sort((a, b) =>
+    ((a.exportOrder ?? (100000 + (a.order || 0))) - (b.exportOrder ?? (100000 + (b.order || 0))))
+  );
+  const lines = [];
+  picked.forEach((it, idx) => {
+    lines.push(`${idx+1}、${getFinalTitle(it)}`);
+    const u = getPrimaryUrl(it);
+    if (u) lines.push(u);
+  });
+  const txt = lines.join('\n');
+  showModal(`
+    <div class="modal-head"><strong>📋 甲方纯净导出（共 ${picked.length} 条｜零 AI 说明）</strong><button onclick="closeModal()">关闭</button></div>
+    <div style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:10px;">
+      ${picked.map((it, i) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #f1f5f9;font-size:13px;">
+          <span><strong>${i+1}、</strong>${escHtml(getFinalTitle(it))}</span>
+          <span style="white-space:nowrap;">
+            <button class="pill" onclick="moveExportOrder('${escHtml(it.id)}', -1)">↑</button>
+            <button class="pill" onclick="moveExportOrder('${escHtml(it.id)}', 1)">↓</button>
+            <button class="pill" onclick="moveExportOrder('${escHtml(it.id)}', -999)">⤒</button>
+          </span>
+        </div>
+      `).join('') || '<div style="color:var(--muted);">尚未采用任何选题</div>'}
+    </div>
+    <textarea id="exportPreviewTa" style="width:100%;height:140px;font-size:13px;padding:8px;border:1px solid var(--border);border-radius:8px;">${escHtml(txt)}</textarea>
+    <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;">
+      <button class="ok" onclick="navigator.clipboard.writeText(document.getElementById('exportPreviewTa').value);toast('已复制纯净版');">📋 一键复制</button>
+      <button onclick="downloadTopicsClient('md')">⬇ 下载 .md</button>
+      <button class="danger" onclick="downloadTopicsClient('docx')">⬇ 下载 Word .docx</button>
+    </div>
+  `);
+}
+
+function downloadTopicsClient(fmt) {
+  if (!DAY_DOC) return;
+  if (!IS_CLOUD) {
+    window.location.href = `/api/export/${encodeURIComponent(DAY_DOC.date)}.${fmt}?pool=all`;
+    return;
+  }
+  const ta = document.getElementById('exportPreviewTa');
+  const txt = ta ? ta.value : '';
+  const shortD = DAY_DOC.date.slice(5).replace('-', '.');
+  if (fmt === 'md') {
+    triggerBlobDownload(new Blob([txt + '\n'], {type: 'text/markdown;charset=utf-8'}), `选题 ${shortD}.md`);
+  } else {
+    triggerBlobDownload(buildPlainLinesDocxBlob(txt.split('\n')), `选题 ${shortD}.docx`);
+  }
+}
+
+async function moveExportOrder(id, delta) {
+  const picked = (DAY_DOC.items || []).filter(x => x.pick === 'use').sort((a, b) =>
+    ((a.exportOrder ?? (100000 + (a.order || 0))) - (b.exportOrder ?? (100000 + (b.order || 0))))
+  );
+  const idx = picked.findIndex(x => x.id === id);
+  if (idx < 0) return;
+  const target = delta === -999 ? 0 : Math.max(0, Math.min(picked.length - 1, idx + delta));
+  const [moved] = picked.splice(idx, 1);
+  picked.splice(target, 0, moved);
+  const patches = {};
+  picked.forEach((it, i) => patches[it.id] = {exportOrder: i + 1});
+  await patchDay(patches);
+  openExportModal();
+}
+
+// ----- Real Auto-Writer Trigger & Progress Banner -----
+async function startWriteSelected() {
+  if (!DAY_DOC) return;
+  const picked = (DAY_DOC.items || []).filter(x => x.pick === 'use');
+  if (!picked.length) { toast('请先点「✓ 采用」勾选至少 1 条选题'); return; }
+
+  if (IS_CLOUD) {
+    // Ensure day json changes flushed first
+    clearTimeout(CLOUD_DAY_SAVE_TIMER);
+    try {
+      setSaveState('☁️ 提交写稿单...');
+      await ghWriteJson(`data/days/${DAY_DOC.date}.json`, DAY_DOC, `mobile: save picks before write ${DAY_DOC.date}`);
+      const req = {
+        requestId: `req_${Date.now()}`,
+        date: DAY_DOC.date,
+        status: 'pending',
+        pool: 'all',
+        itemIds: picked.map(x => x.id),
+        titles: picked.map(x => getFinalTitle(x)),
+        quotaStopUsed: 94,
+        requestedAt: new Date().toISOString().slice(0, 19) + 'Z',
+        updatedAt: new Date().toISOString().slice(0, 19) + 'Z',
+      };
+      await ghWriteJson(`data/write_requests/${DAY_DOC.date}.json`, req, `mobile: request auto-write (${picked.length} items)`);
+      setSaveState('☁️ 已下单开写');
+      renderCloudWriteReqBanner(req);
+      toast(`已提交 ${picked.length} 篇写稿单！家里电脑 45 秒内自动领单开写`);
+    } catch (e) {
+      toast('提交写稿单失败: ' + e.message);
+    }
+    return;
+  }
+
+  setSaveState('正在启动自动写稿...');
+  try {
+    const res = await api('/api/write/start', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({date: DAY_DOC.date, pool: 'all', itemIds: picked.map(x => x.id)}),
+    });
+    toast(`🚀 已启动自动写稿（${res.queuedCount} 篇），每完成 1 篇自动出现在改稿台`);
+    pollWriterStatus(DAY_DOC.date);
+  } catch (e) {
+    toast('启动失败: ' + e.message);
+  }
+}
+
+async function stopActiveWriter() {
+  if (IS_CLOUD) return;
+  try {
+    await api('/api/write/stop', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
+    toast('已发送停止指令');
+    const d = document.getElementById('daySelect').value;
+    if (d) pollWriterStatus(d);
+  } catch (e) { toast('停止失败: ' + e.message); }
+}
+
+const STAGE_LABEL = {
+  queued: '排队中',
+  step1_research: '1.查资料',
+  step2_pass1: '2.写初稿',
+  step3_degrease: '3.刮油手术',
+  step4_verify: '4.终审核查',
+  done: '✅ 已成稿',
+  done_with_warnings: '⚠️ 已成稿(含提醒)',
+  failed: '❌ 失败',
+  stopped_quota: '🛑 额度熔断',
+};
+
+function renderCloudWriteReqBanner(req) {
+  const b = document.getElementById('writerBanner');
+  if (!req) { b.classList.add('hidden'); return; }
+  b.classList.remove('hidden', 'done', 'quota');
+  if (req.status === 'done') b.classList.add('done');
+  if (req.status === 'stopped_quota') b.classList.add('quota');
+  const stMap = {pending: '⏳ 等待家里电脑自动领单 (≤45秒)', running: '✍️ 家里电脑正在自动写稿中...', done: '✅ 全部写稿完成，请切到改稿台审阅', stopped_quota: '🛑 触发周额度熔断保护已停跑', failed: '❌ 写稿异常'};
+  b.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <strong>☁️ 云端写稿单 (${req.date} · ${(req.itemIds || []).length} 篇)：${stMap[req.status] || req.status}</strong>
+      <button class="pill" onclick="pollWriterStatus('${escHtml(req.date)}')">↻ 刷新进度</button>
+    </div>`;
+}
+
+async function pollWriterStatus(day) {
+  clearTimeout(WRITER_POLL_TIMER);
+  if (!day) return;
+  if (IS_CLOUD) {
+    try {
+      const req = await ghReadJson(`data/write_requests/${day}.json`, true);
+      if (req && ['pending', 'running', 'done', 'stopped_quota'].includes(req.status)) {
+        renderCloudWriteReqBanner(req);
+      } else {
+        document.getElementById('writerBanner').classList.add('hidden');
+      }
+    } catch (_) {}
+    return;
+  }
+
+  try {
+    const st = await api(`/api/write/status?date=${encodeURIComponent(day)}`);
+    WRITER_STATUS_DOC = st;
+    const items = st.items || [];
+    const b = document.getElementById('writerBanner');
+    if (!items.length && !st.running) {
+      b.classList.add('hidden');
+      return;
+    }
+    const doneCnt = items.filter(x => x.status === 'done' || x.status === 'done_with_warnings').length;
+    if (LAST_WRITER_DONE_COUNT >= 0 && doneCnt > LAST_WRITER_DONE_COUNT) {
+      toast(`🎉 自动写稿新成稿 +1（${doneCnt}/${items.length}），改稿台已刷新`);
+      if (CURRENT_TAB === 'drafts') loadDrafts(day, true);
+    }
+    LAST_WRITER_DONE_COUNT = doneCnt;
+
+    b.classList.remove('hidden', 'done', 'quota');
+    if (st.stoppedByQuotaGuard) b.classList.add('quota');
+    else if (!st.running && doneCnt === items.length && items.length > 0) b.classList.add('done');
+
+    const headTxt = st.running
+      ? `✍️ 自动写稿进行中 (${doneCnt}/${items.length} 篇完成 · 熔断线 ${st.quotaStopUsed || 94}%)`
+      : (st.stoppedByQuotaGuard
+        ? `🛑 ${st.stopReason || '已触发额度熔断停跑'}`
+        : `✅ 自动写稿队列记录 (${doneCnt}/${items.length} 篇完成)`);
+
+    b.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong>${escHtml(headTxt)}</strong>
+        <div style="display:flex;gap:6px;">
+          ${st.running ? `<button class="pill danger" onclick="stopActiveWriter()">⏹ 停止</button>` : `<button class="pill" onclick="document.getElementById('writerBanner').classList.add('hidden')">收起</button>`}
+          ${CURRENT_TAB !== 'drafts' && doneCnt > 0 ? `<button class="pill primary" onclick="switchTab('drafts')">去改稿台 →</button>` : ''}
+        </div>
+      </div>
+      <div class="writer-steps">
+        ${items.map(it => {
+          const cls = it.status === 'done' ? 'done' : (['failed','stopped_quota'].includes(it.status) ? 'fail' : (it.status !== 'queued' ? 'active' : ''));
+          const chars = it.charCount ? ` · ${it.charCount}字` : '';
+          return `<span class="w-chip ${cls}">${escHtml((it.finalTitle || '').slice(0, 18))}… [${STAGE_LABEL[it.status] || it.status}${chars}]</span>`;
+        }).join('')}
+      </div>`;
+
+    if (st.running) {
+      WRITER_POLL_TIMER = setTimeout(() => pollWriterStatus(day), 5000);
+    }
+  } catch (_) {}
+}
+
+// ==================== 7. TAB 2: 5x SPEED DUAL-PLATFORM DRAFT STUDIO ====================
+async function loadDrafts(day, preserveSelection = false) {
+  const prevId = preserveSelection && CUR_DRAFT ? CUR_DRAFT.id : null;
+  setSaveState('加载成稿...');
+  try {
+    if (IS_CLOUD) {
+      const bundle = await ghReadJson(`data/drafts_bundle/${day}.json`, true);
+      DRAFTS = (bundle && bundle.drafts) ? bundle.drafts : [];
+      // Overlay any locally buffered cloud edits
+      for (let i = 0; i < DRAFTS.length; i++) {
+        const d = DRAFTS[i];
+        const dirtyKey = `lab_dirty_data/edited_drafts/${day}/${d.id}.json`;
+        const localSaved = localStorage.getItem(dirtyKey);
+        if (localSaved) {
+          try { DRAFTS[i] = JSON.parse(localSaved); } catch (_) {}
+        }
+        normalizeDraftSentences(DRAFTS[i]);
+        DRAFTS[i].audit = computeClientAudit(DRAFTS[i]);
+      }
+    } else {
+      const res = await api(`/api/drafts/${encodeURIComponent(day)}`);
+      DRAFTS = res.drafts || [];
+      for (const d of DRAFTS) normalizeDraftSentences(d);
+    }
+    setSaveState(`${IS_CLOUD ? '☁️ ' : ''}已加载 ${DRAFTS.length} 篇`);
+    renderDraftList();
+    if (DRAFTS.length) {
+      const target = (prevId && DRAFTS.find(x => x.id === prevId)) ? prevId : DRAFTS[0].id;
+      selectDraft(target, preserveSelection);
+    } else {
+      CUR_DRAFT = null;
+      renderActiveDraft();
+    }
+  } catch (e) {
+    setSaveState('加载失败');
+    toast('加载成稿失败: ' + e.message);
+  }
+}
+
+function renderDraftList() {
+  document.getElementById('draftCountBadge').textContent = String(DRAFTS.length);
+  const box = document.getElementById('draftListBox');
+  if (!DRAFTS.length) {
+    box.innerHTML = '<div style="color:var(--muted);font-size:12.5px;padding:10px 0;">当日暂无成稿，可点「+ 粘贴新稿」或在选题台点「立即开写」</div>';
+    return;
+  }
+  box.innerHTML = DRAFTS.map(d => {
+    const bodyC = (d.audit && d.audit.bodyChars) || 0;
+    const statusTag = d.hasLocalEdit
+      ? '<span style="color:var(--ok);font-weight:700;">✅ 已改</span>'
+      : (d.source === 'lab-auto-writer' ? '<span style="color:var(--primary);font-weight:700;">🤖 自动生成</span>' : '<span>待改</span>');
+    return `
+      <div class="draft-item ${CUR_DRAFT && CUR_DRAFT.id === d.id ? 'active' : ''}" onclick="selectDraft('${escHtml(d.id)}')">
+        <div class="dt">${d.slotNo ? `<span class="badge manual">${escHtml(d.slotNo)}</span> ` : ''}${escHtml(d.title)}</div>
+        <div class="dm">
+          <span><strong>${bodyC}</strong> 字</span>
+          ${statusTag}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function selectDraft(id, keepHistory = false) {
+  CUR_DRAFT = DRAFTS.find(x => x.id === id) || null;
+  if (CUR_DRAFT) {
+    normalizeDraftSentences(CUR_DRAFT);
+    CUR_DRAFT.audit = computeClientAudit(CUR_DRAFT);
+  }
+  if (!keepHistory) {
+    UNDO_STACK = [];
+    REDO_STACK = [];
+    FOCUS_PARA_IDX = 0;
+    FOCUS_SENT_IDX = -1;
+    ACTIVE_EDIT_PARA = -1;
+  }
+  updateUndoButtons();
+  const fp = document.getElementById('flashCheckPanel');
+  if (fp) { fp.classList.add('hidden'); fp.innerHTML = ''; }
+  renderDraftList();
+  renderActiveDraft();
+}
+
+// ----- 30-Step Undo / Redo -----
+function snapshotDraft() {
+  if (!CUR_DRAFT) return null;
+  return JSON.stringify({
+    title: CUR_DRAFT.title,
+    paragraphs: CUR_DRAFT.paragraphs,
+  });
+}
+function pushUndoSnapshot() {
+  const snap = snapshotDraft();
+  if (!snap) return;
+  if (UNDO_STACK.length && UNDO_STACK[UNDO_STACK.length - 1] === snap) return;
+  UNDO_STACK.push(snap);
+  if (UNDO_STACK.length > UNDO_MAX) UNDO_STACK.shift();
+  REDO_STACK = [];
+  updateUndoButtons();
+}
+function updateUndoButtons() {
+  const canU = UNDO_STACK.length > 0;
+  const canR = REDO_STACK.length > 0;
+  for (const id of ['undoBtnTop', 'undoBtnMobile']) {
+    const b = document.getElementById(id);
+    if (b) b.disabled = !canU;
+  }
+  const rb = document.getElementById('redoBtnTop');
+  if (rb) rb.disabled = !canR;
+}
+function undoDraft() {
+  if (!CUR_DRAFT || !UNDO_STACK.length) return;
+  REDO_STACK.push(snapshotDraft());
+  const prev = JSON.parse(UNDO_STACK.pop());
+  CUR_DRAFT.title = prev.title;
+  CUR_DRAFT.paragraphs = prev.paragraphs;
+  CUR_DRAFT.audit = computeClientAudit(CUR_DRAFT);
+  ACTIVE_EDIT_PARA = -1;
+  updateUndoButtons();
+  renderActiveDraft();
+  renderDraftList();
+  scheduleDraftSave(true);
+  toast(`已撤销（余 ${UNDO_STACK.length} 步）`);
+}
+function redoDraft() {
+  if (!CUR_DRAFT || !REDO_STACK.length) return;
+  UNDO_STACK.push(snapshotDraft());
+  const nxt = JSON.parse(REDO_STACK.pop());
+  CUR_DRAFT.title = nxt.title;
+  CUR_DRAFT.paragraphs = nxt.paragraphs;
+  CUR_DRAFT.audit = computeClientAudit(CUR_DRAFT);
+  ACTIVE_EDIT_PARA = -1;
+  updateUndoButtons();
+  renderActiveDraft();
+  renderDraftList();
+  scheduleDraftSave(true);
+  toast('已重做');
+}
+
+// ----- Target Word-Count Gauge -----
+function setTargetTier(t) {
+  TARGET_TIER = t;
+  document.querySelectorAll('.tier-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.tier) === t));
+  renderMeterAndAudit();
+}
+function cycleTargetTier() {
+  const order = [2500, 2000, 1650];
+  setTargetTier(order[(order.indexOf(TARGET_TIER) + 1) % order.length]);
+  toast(`目标字数档切换为 ${TARGET_TIER} 字档`);
+}
+
+function computeResolvedSig(d) {
+  const slot = (d.slotNo || '').trim();
+  const mode = (d.sigMode || 'auto');
+  if (mode === 'none') return '';
+  if (mode === 'fengyu') return '【军武次位面】 作者：丰羽';
+  if (mode === 'youjiu') return '作者：有酒有歌';
+  if (slot === '95' || slot === '96') return '【军武次位面】 作者：丰羽';
+  return '';
+}
+
+function renderActiveDraft() {
+  if (!CUR_DRAFT) {
+    document.getElementById('meterMainText').textContent = '请选择或新建稿件';
+    document.getElementById('meterSubText').textContent = '';
+    document.getElementById('auditBar').innerHTML = '';
+    document.getElementById('cardModeArea').innerHTML = '';
+    return;
+  }
+  document.getElementById('draftTitleInput').value = CUR_DRAFT.title || '';
+  document.getElementById('slotNoInput').value = CUR_DRAFT.slotNo || '';
+  document.getElementById('sigModeSelect').value = CUR_DRAFT.sigMode || 'auto';
+  const sig = computeResolvedSig(CUR_DRAFT);
+  document.getElementById('sigPreview').textContent = sig ? `当前署名: ${sig}` : '当前无署名';
+
+  CUR_DRAFT.audit = computeClientAudit(CUR_DRAFT);
+  renderMeterAndAudit();
+
+  if (EDIT_MODE === 'card') {
+    document.getElementById('cardModeArea').classList.remove('hidden');
+    document.getElementById('fullModeArea').classList.add('hidden');
+    renderCardParagraphs();
+  } else {
+    document.getElementById('cardModeArea').classList.add('hidden');
+    document.getElementById('fullModeArea').classList.remove('hidden');
+    document.getElementById('fullTextArea').value = paragraphsToFullText(CUR_DRAFT.paragraphs || []);
+  }
+}
+
+function renderMeterAndAudit() {
+  if (!CUR_DRAFT) return;
+  const a = CUR_DRAFT.audit || computeClientAudit(CUR_DRAFT);
+  const body = a.bodyChars || 0;
+  document.getElementById('meterMainText').innerHTML = `正文 <span style="font-size:20px;color:var(--primary);">${body}</span> 字`;
+  document.getElementById('meterSubText').textContent = `${a.sectionCount || 0}大段 · ${a.activeParagraphs || 0}段 · 标题${a.titleChars || 0}字`;
+
+  const gs = document.getElementById('gaugeStatus');
+  const tb = document.getElementById('thumbStatBox');
+  const lo = TARGET_TIER - 80, hi = TARGET_TIER + 150;
+  let statusTxt = '', shortTxt = '', cls = '';
+  if (body >= lo && body <= hi) {
+    cls = 'hit';
+    statusTxt = `✅ 已命中 ${TARGET_TIER} 档（${body} 字）`;
+    shortTxt = `正文 ${body}字<br/>✅ 命中${TARGET_TIER}`;
+  } else if (body > hi) {
+    cls = 'over';
+    const over = body - TARGET_TIER;
+    statusTxt = `✂️ 距 ${TARGET_TIER} 档还需删 ${over} 字`;
+    shortTxt = `正文 ${body}字<br/>还需删 ${over}`;
+  } else {
+    cls = 'under';
+    const lack = TARGET_TIER - body;
+    statusTxt = `📝 距 ${TARGET_TIER} 档还差 ${lack} 字`;
+    shortTxt = `正文 ${body}字<br/>差 ${lack}字`;
+  }
+  gs.className = `gauge-status ${cls}`;
+  gs.textContent = statusTxt;
+  if (tb) {
+    tb.className = `thumb-stat ${cls}`;
+    tb.innerHTML = shortTxt;
+  }
+
+  const issues = a.issues || [];
+  const bar = document.getElementById('auditBar');
+  if (!issues.length) {
+    bar.innerHTML = '<span class="audit-pill ok">✅ 0-token 红线体检全通</span>';
+  } else {
+    bar.innerHTML = issues.map(it => `
+      <button class="audit-pill ${it.severity === 'error' ? 'err' : 'warn'}" onclick="jumpToPara(${it.paraIdx})">
+        ${it.severity === 'error' ? '🚫' : '⚠️'} ${escHtml(it.category)}: ${escHtml(it.match)} (${it.paraIdx < 0 ? '标题' : 'P' + (it.paraIdx + 1)})
+      </button>
+    `).join('');
+  }
+}
+
+function jumpToPara(pIdx) {
+  if (pIdx < 0) { document.getElementById('draftTitleInput').focus(); return; }
+  if (EDIT_MODE !== 'card') setEditMode('card');
+  FOCUS_PARA_IDX = pIdx;
+  FOCUS_SENT_IDX = -1;
+  const el = document.getElementById(`para_card_${pIdx}`);
+  if (el) {
+    el.scrollIntoView({behavior: 'smooth', block: 'center'});
+    el.classList.add('flash');
+    setTimeout(() => el.classList.remove('flash'), 1600);
+  }
+}
+
+// ----- Point-and-Cut Sentence Canvas Rendering -----
+function renderCardParagraphs() {
+  const paras = CUR_DRAFT.paragraphs || [];
+  const groups = new Map();
+  paras.forEach((p, idx) => {
+    ensureParagraphSentences(p);
+    recomputeParaText(p);
+    const s = p.sectionIdx || 0;
+    if (!groups.has(s)) groups.set(s, []);
+    groups.get(s).push({p, idx});
+  });
+
+  let html = '';
+  let secOrder = 0;
+  for (const [, arr] of groups.entries()) {
+    secOrder++;
+    const secChars = arr.filter(x => !x.p.deleted).reduce((acc, x) => acc + countChars(x.p.text), 0);
+    html += `<div class="section-block"><div class="section-label"><span>第 ${secOrder} 大段</span><span>${secChars} 字</span></div>`;
+    for (const {p, idx} of arr) {
+      const c = p.deleted ? 0 : countChars(p.text);
+      const struckCnt = (p.sentences || []).filter(s => s.deleted).length;
+      const isFocus = idx === FOCUS_PARA_IDX;
+      const isEditing = idx === ACTIVE_EDIT_PARA;
+      let bodyHtml = '';
+      if (isEditing && !p.deleted) {
+        bodyHtml = `
+          <textarea class="para-ta" id="para_ta_${idx}" onkeydown="onParaTaKey(event, ${idx})">${escHtml(p.text)}</textarea>
+          <div class="para-ta-bar">
+            <span>Ctrl+Enter 保存 · Esc 取消</span>
+            <button class="pill" onclick="cancelParaEditor()">取消</button>
+            <button class="pill primary" onclick="commitParaEditor(${idx})">✓ 保存</button>
+          </div>`;
+      } else if (p.deleted) {
+        bodyHtml = `<div class="para-sentences">${escHtml(p.originalText || p.text)}</div>`;
+      } else {
+        const sentsHtml = (p.sentences || []).map((s, si) => {
+          const sCls = ['sent-span', s.deleted ? 'struck' : '', (isFocus && FOCUS_SENT_IDX === si) ? 'kbd-sent' : ''].join(' ');
+          return `<span class="${sCls}" data-p="${idx}" data-s="${si}" onclick="toggleSentenceStrike(${idx}, ${si})" ondblclick="event.stopPropagation();openParaEditor(${idx})">${escHtml(s.text)}</span>`;
+        }).join('');
+        bodyHtml = `<div class="para-sentences">${sentsHtml || '<span style="color:var(--muted);font-size:13px;">(本段已全句划除，点上方恢复或编辑)</span>'}</div>`;
+      }
+
+      html += `
+      <div class="para-card ${p.deleted ? 'deleted' : ''} ${isFocus ? 'kbd-focus' : ''}" id="para_card_${idx}" onclick="FOCUS_PARA_IDX=${idx};">
+        <div class="para-head">
+          <span>P${idx + 1} · <strong>${c} 字</strong>${struckCnt ? ` <span style="color:var(--danger);">(已划 ${struckCnt} 句)</span>` : ''}</span>
+          <div style="display:flex;gap:5px;">
+            ${!p.deleted ? `<button class="pill" onclick="event.stopPropagation();openParaEditor(${idx})">✎ 改字</button>` : ''}
+            <button class="pill ${p.deleted ? 'ok' : ''}" onclick="event.stopPropagation();toggleDeletePara(${idx})">${p.deleted ? '↺ 恢复' : '🗑️ 删段'}</button>
+          </div>
+        </div>
+        <div class="para-body" id="para_body_${idx}">${bodyHtml}</div>
+      </div>`;
+    }
+    html += '</div>';
+  }
+  document.getElementById('cardModeArea').innerHTML = html;
+  if (ACTIVE_EDIT_PARA >= 0) {
+    const ta = document.getElementById(`para_ta_${ACTIVE_EDIT_PARA}`);
+    if (ta) {
+      ta.focus();
+      ta.style.height = Math.max(108, ta.scrollHeight + 10) + 'px';
+      ta.onblur = () => setTimeout(() => { if (ACTIVE_EDIT_PARA >= 0) commitParaEditor(ACTIVE_EDIT_PARA); }, 140);
+    }
+  }
+}
+
+function toggleSentenceStrike(pIdx, sIdx) {
+  if (!CUR_DRAFT || !CUR_DRAFT.paragraphs[pIdx]) return;
+  const p = CUR_DRAFT.paragraphs[pIdx];
+  if (p.deleted) return;
+  ensureParagraphSentences(p);
+  if (!p.sentences[sIdx]) return;
+  pushUndoSnapshot();
+  p.sentences[sIdx].deleted = !p.sentences[sIdx].deleted;
+  recomputeParaText(p);
+  FOCUS_PARA_IDX = pIdx;
+  FOCUS_SENT_IDX = sIdx;
+  CUR_DRAFT.audit = computeClientAudit(CUR_DRAFT);
+  renderActiveDraft();
+  renderDraftList();
+  scheduleDraftSave();
+}
+
+function toggleDeletePara(idx) {
+  if (!CUR_DRAFT || !CUR_DRAFT.paragraphs[idx]) return;
+  pushUndoSnapshot();
+  CUR_DRAFT.paragraphs[idx].deleted = !CUR_DRAFT.paragraphs[idx].deleted;
+  if (ACTIVE_EDIT_PARA === idx) ACTIVE_EDIT_PARA = -1;
+  FOCUS_PARA_IDX = idx;
+  FOCUS_SENT_IDX = -1;
+  CUR_DRAFT.audit = computeClientAudit(CUR_DRAFT);
+  renderActiveDraft();
+  renderDraftList();
+  scheduleDraftSave(true);
+}
+
+function openParaEditor(idx) {
+  const p = CUR_DRAFT && CUR_DRAFT.paragraphs[idx];
+  if (!p || p.deleted) return;
+  ACTIVE_EDIT_PARA = idx;
+  FOCUS_PARA_IDX = idx;
+  renderCardParagraphs();
+}
+
+function onParaTaKey(ev, idx) {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
+    ev.preventDefault();
+    commitParaEditor(idx);
+  } else if (ev.key === 'Escape') {
+    ev.preventDefault();
+    cancelParaEditor();
+  }
+}
+
+function cancelParaEditor() {
+  ACTIVE_EDIT_PARA = -1;
+  renderCardParagraphs();
+}
+
+function commitParaEditor(idx) {
+  const ta = document.getElementById(`para_ta_${idx}`);
+  if (!ta || !CUR_DRAFT || !CUR_DRAFT.paragraphs[idx]) { ACTIVE_EDIT_PARA = -1; return; }
+  const newVal = ta.value.trim();
+  const p = CUR_DRAFT.paragraphs[idx];
+  if (newVal !== (p.text || '').trim()) {
+    pushUndoSnapshot();
+    p.sentences = splitTextToSentences(newVal);
+    recomputeParaText(p);
+    scheduleDraftSave(true);
+  }
+  ACTIVE_EDIT_PARA = -1;
+  CUR_DRAFT.audit = computeClientAudit(CUR_DRAFT);
+  renderActiveDraft();
+  renderDraftList();
+}
+
+// ----- Full-Text Mode -----
+function paragraphsToFullText(paras) {
+  const active = paras.filter(p => !p.deleted).map(p => ({sectionIdx: p.sectionIdx || 0, text: recomputeParaText(p)})).filter(p => p.text);
+  const out = [];
+  let prevSec = null;
+  for (const p of active) {
+    if (prevSec !== null && p.sectionIdx !== prevSec) out.push('\n\n\n');
+    else if (prevSec !== null) out.push('\n\n');
+    out.push(p.text.trim());
+    prevSec = p.sectionIdx;
+  }
+  return out.join('');
+}
+
+function fullTextToParagraphs(fullText, prevParas) {
+  const secs = fullText.replace(/\r\n/g, '\n').trim().split(/\n{3,}/);
+  const next = [];
+  let idx = 0;
+  secs.forEach((sec, si) => {
+    sec.split(/\n+/).forEach(line => {
+      const t = line.trim();
+      if (!t) return;
+      const old = prevParas[idx];
+      next.push({
+        id: `p${idx + 1}`,
+        sectionIdx: si,
+        text: t,
+        sentences: splitTextToSentences(t),
+        originalText: old ? old.originalText : t,
+        deleted: false,
+      });
+      idx++;
+    });
+  });
+  return next;
+}
+
+function setEditMode(mode) {
+  if (EDIT_MODE === 'full' && mode === 'card' && CUR_DRAFT) {
+    pushUndoSnapshot();
+    CUR_DRAFT.paragraphs = fullTextToParagraphs(document.getElementById('fullTextArea').value, CUR_DRAFT.paragraphs || []);
+    scheduleDraftSave(true);
+  }
+  ACTIVE_EDIT_PARA = -1;
+  EDIT_MODE = mode;
+  document.getElementById('modeCardBtn').classList.toggle('active', mode === 'card');
+  document.getElementById('modeFullBtn').classList.toggle('active', mode === 'full');
+  renderActiveDraft();
+}
+
+function onFullTextInput() {
+  if (!CUR_DRAFT) return;
+  CUR_DRAFT.paragraphs = fullTextToParagraphs(document.getElementById('fullTextArea').value, CUR_DRAFT.paragraphs || []);
+  CUR_DRAFT.audit = computeClientAudit(CUR_DRAFT);
+  renderMeterAndAudit();
+  scheduleDraftSave();
+}
+
+function onDraftTitleInput() {
+  if (!CUR_DRAFT) return;
+  CUR_DRAFT.title = document.getElementById('draftTitleInput').value;
+  CUR_DRAFT.audit = computeClientAudit(CUR_DRAFT);
+  renderMeterAndAudit();
+  scheduleDraftSave();
+}
+function onSlotChange() {
+  if (!CUR_DRAFT) return;
+  CUR_DRAFT.slotNo = document.getElementById('slotNoInput').value.trim();
+  const sig = computeResolvedSig(CUR_DRAFT);
+  document.getElementById('sigPreview').textContent = sig ? `当前署名: ${sig}` : '当前无署名';
+  scheduleDraftSave();
+}
+function quickSlot(num) {
+  document.getElementById('slotNoInput').value = num;
+  if (num === '41' || num === '42') toast(`已填 ${num} 号，可在署名下拉一键选「作者：有酒有歌」`);
+  onSlotChange();
+}
+function onSigModeChange() {
+  if (!CUR_DRAFT) return;
+  CUR_DRAFT.sigMode = document.getElementById('sigModeSelect').value;
+  const sig = computeResolvedSig(CUR_DRAFT);
+  document.getElementById('sigPreview').textContent = sig ? `当前署名: ${sig}` : '当前无署名';
+  scheduleDraftSave(true);
+}
+
+function scheduleDraftSave(immediate = false) {
+  clearTimeout(DRAFT_SAVE_TIMER);
+  setSaveState(IS_CLOUD ? '☁️ 待保存...' : '保存中...');
+  DRAFT_SAVE_TIMER = setTimeout(async () => {
+    if (!CUR_DRAFT) return;
+    CUR_DRAFT.hasLocalEdit = true;
+    CUR_DRAFT.updatedAt = new Date().toISOString().slice(0, 19) + 'Z';
+    const i = DRAFTS.findIndex(x => x.id === CUR_DRAFT.id);
+    if (i >= 0) DRAFTS[i] = CUR_DRAFT;
+
+    if (IS_CLOUD) {
+      const rel = `data/edited_drafts/${CUR_DRAFT.date}/${CUR_DRAFT.id}.json`;
+      try {
+        setSaveState('☁️ 同步私有库...');
+        await ghWriteJson(rel, CUR_DRAFT, `mobile: edit draft ${CUR_DRAFT.id}`);
+        renderDraftList();
+        setSaveState('☁️ 已存私有库');
+      } catch (e) {
+        setSaveState('☁️ 离线缓存(待重传)');
+      }
+      return;
+    }
+
+    try {
+      const res = await api('/api/draft/save', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(CUR_DRAFT),
+      });
+      CUR_DRAFT.audit = res.draft.audit;
+      CUR_DRAFT.hasLocalEdit = true;
+      renderMeterAndAudit();
+      renderDraftList();
+      setSaveState('已保存至本仓');
+    } catch (e) {
+      setSaveState('保存失败');
+    }
+  }, immediate ? 120 : (IS_CLOUD ? 1200 : 450));
+}
+
+// ----- Flash Check (Local API or Pure Browser JS in Cloud) -----
+async function runFlashCheck() {
+  if (!CUR_DRAFT) { toast('请先选择一篇稿件'); return; }
+  const panel = document.getElementById('flashCheckPanel');
+  panel.classList.remove('hidden', 'ok');
+  panel.innerHTML = '<div style="font-size:13px;color:var(--muted);">⚡ 正在执行三层增量闪检...</div>';
+  try {
+    let res;
+    if (IS_CLOUD) {
+      res = runClientFlashCheck(CUR_DRAFT);
+    } else {
+      res = await api('/api/draft/flash-check', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(CUR_DRAFT),
+      });
+    }
+    LAST_FLASH_RES = res;
+    renderFlashCheckPanel(res);
+  } catch (e) {
+    // Graceful fallback to pure JS flash check
+    const res = runClientFlashCheck(CUR_DRAFT);
+    LAST_FLASH_RES = res;
+    renderFlashCheckPanel(res);
+  }
+}
+
+function renderFlashCheckPanel(res) {
+  const panel = document.getElementById('flashCheckPanel');
+  if (!panel || !res) return;
+  panel.classList.remove('hidden');
+  const st = res.stats || {};
+  if (res.ok || !(res.issues || []).length) {
+    panel.classList.add('ok');
+    panel.innerHTML = `
+      <div class="flash-head">
+        <strong style="color:var(--ok);">✅ 改后增量闪检全通（${res.elapsedMs}ms）</strong>
+        <button class="pill" onclick="document.getElementById('flashCheckPanel').classList.add('hidden')">收起</button>
+      </div>
+      <div style="font-size:12.5px;color:#166534;">
+        已扫修改段 ${st.modifiedParagraphs || 0} 段 / 删段 ${st.deletedParagraphs || 0} 段 / 未改动段 ${st.unchangedParagraphs || 0} 段（未改动段 0 干扰），无错别字、无删段断茬、无红线禁词。
+      </div>`;
+    return;
+  }
+  panel.classList.remove('ok');
+  const rows = (res.issues || []).map((iss, idx) => {
+    const loc = iss.paraIdx < 0 ? '标题' : `P${iss.paraIdx + 1}`;
+    const icon = iss.severity === 'error' ? '🚫' : (iss.severity === 'warn' ? '⚠️' : '🔎');
+    const linksHtml = (iss.sourceUrls || []).map((u, ui) => `<a href="${escHtml(u)}" target="_blank" rel="noopener" style="font-size:12px;color:var(--primary);margin-right:6px;">🔗 原链${ui+1}</a>`).join('');
+    return `
+      <div class="flash-item ${escHtml(iss.severity)}">
+        <div style="flex:1;min-width:180px;">
+          <div><strong>${icon} [${escHtml(iss.category)}]</strong> <span class="badge score">${loc}</span> <code>${escHtml(iss.match)}</code></div>
+          <div style="font-size:12px;color:#334155;margin-top:3px;">${escHtml(iss.hint)}</div>
+          ${linksHtml ? `<div style="margin-top:4px;">${linksHtml}</div>` : ''}
+        </div>
+        <div class="flash-item-actions">
+          ${iss.quickFix ? `<button class="pill ok" onclick="applyFlashQuickFix(${idx})">✨ 一键修</button>` : ''}
+          <button class="pill" onclick="jumpToPara(${iss.paraIdx})">定位 ${loc}</button>
+        </div>
+      </div>`;
+  }).join('');
+  panel.innerHTML = `
+    <div class="flash-head">
+      <strong>⚡ 改后闪检：${res.issueCount} 处提示（${res.elapsedMs}ms · 未改 ${st.unchangedParagraphs || 0} 段免干扰）</strong>
+      <div style="display:flex;gap:6px;">
+        ${res.quickFixCount > 0 ? `<button class="pill ok" onclick="applyAllFlashQuickFixes()">✨ 一键修全部 (${res.quickFixCount})</button>` : ''}
+        <button class="pill" onclick="document.getElementById('flashCheckPanel').classList.add('hidden')">收起</button>
+      </div>
+    </div>
+    ${rows}`;
+}
+
+function _applyFixToPara(p, oldStr, newStr) {
+  let hit = false;
+  if (Array.isArray(p.sentences) && p.sentences.length) {
+    for (const s of p.sentences) {
+      if (!s.deleted && (s.text || '').includes(oldStr)) {
+        s.text = s.text.replace(oldStr, newStr);
+        hit = true;
+        break;
+      }
+    }
+    recomputeParaText(p);
+  }
+  if (!hit && (p.text || '').includes(oldStr)) {
+    p.text = p.text.replace(oldStr, newStr);
+    p.sentences = splitTextToSentences(p.text);
+    hit = true;
+  }
+  return hit;
+}
+
+function applyFlashQuickFix(issueIdx) {
+  if (!CUR_DRAFT || !LAST_FLASH_RES) return;
+  const iss = (LAST_FLASH_RES.issues || [])[issueIdx];
+  if (!iss || !iss.quickFix) return;
+  pushUndoSnapshot();
+  const {paraIdx, old: oldStr, new: newStr} = iss.quickFix;
+  if (paraIdx < 0) CUR_DRAFT.title = (CUR_DRAFT.title || '').replace(oldStr, newStr);
+  else if (CUR_DRAFT.paragraphs[paraIdx]) _applyFixToPara(CUR_DRAFT.paragraphs[paraIdx], oldStr, newStr);
+  scheduleDraftSave(true);
+  renderActiveDraft();
+  runFlashCheck();
+  toast(`已修复「${oldStr}」→「${newStr}」`);
+}
+
+function applyAllFlashQuickFixes() {
+  if (!CUR_DRAFT || !LAST_FLASH_RES) return;
+  pushUndoSnapshot();
+  let fixed = 0;
+  for (const iss of (LAST_FLASH_RES.issues || [])) {
+    if (!iss.quickFix) continue;
+    const {paraIdx, old: oldStr, new: newStr} = iss.quickFix;
+    if (paraIdx < 0 && (CUR_DRAFT.title || '').includes(oldStr)) {
+      CUR_DRAFT.title = CUR_DRAFT.title.replace(oldStr, newStr);
+      fixed++;
+    } else if (paraIdx >= 0 && CUR_DRAFT.paragraphs[paraIdx]) {
+      if (_applyFixToPara(CUR_DRAFT.paragraphs[paraIdx], oldStr, newStr)) fixed++;
+    }
+  }
+  if (fixed > 0) {
+    scheduleDraftSave(true);
+    renderActiveDraft();
+    runFlashCheck();
+    toast(`已一键修复 ${fixed} 处错字/标点`);
+  }
+}
+
+function restoreOriginalDraft() {
+  if (!CUR_DRAFT) return;
+  pushUndoSnapshot();
+  CUR_DRAFT.title = CUR_DRAFT.originalTitle || CUR_DRAFT.title;
+  CUR_DRAFT.paragraphs = (CUR_DRAFT.paragraphs || []).map(p => {
+    const orig = p.originalText || p.text || '';
+    return { ...p, text: orig, sentences: splitTextToSentences(orig), deleted: false };
+  });
+  scheduleDraftSave(true);
+  renderActiveDraft();
+  toast('已一键还原初稿（可 Ctrl+Z 撤销）');
+}
+
+function openDiffModal() {
+  if (!CUR_DRAFT) return;
+  const rows = (CUR_DRAFT.paragraphs || []).map((p, idx) => {
+    const eff = recomputeParaText(p);
+    if (p.deleted) {
+      return `<div style="margin-bottom:8px;padding:6px;background:#fef2f2;border-radius:6px;font-size:13px;"><strong>P${idx+1} [已删段]</strong> <span class="diff-del">${escHtml(p.originalText)}</span></div>`;
+    }
+    if (eff !== (p.originalText || '').trim()) {
+      return `<div style="margin-bottom:8px;padding:6px;background:#f8fafc;border-radius:6px;font-size:13px;">
+        <strong>P${idx+1} [已修改]</strong><br/>
+        <div class="diff-del">旧：${escHtml(p.originalText)}</div>
+        <div class="diff-add">新：${escHtml(eff)}</div>
+      </div>`;
+    }
+    return '';
+  }).filter(Boolean);
+  showModal(`
+    <div class="modal-head"><strong>👁️ 初稿 ↔ 改稿高亮对比</strong><button onclick="closeModal()">关闭</button></div>
+    ${rows.length ? rows.join('') : '<div style="color:var(--muted);padding:16px 0;">当前稿件与初稿完全一致，尚无删改。</div>'}
+  `);
+}
+
+function openNewDraftModal() {
+  showModal(`
+    <div class="modal-head"><strong>+ 新建 / 粘贴任意文稿</strong><button onclick="closeModal()">关闭</button></div>
+    <input id="newDraftTitle" class="title-input" style="font-size:14px;margin-bottom:8px;" placeholder="文章标题" />
+    <textarea id="newDraftBody" style="width:100%;height:220px;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:14px;" placeholder="直接粘贴正文（空三行可自动分大段）"></textarea>
+    <div style="margin-top:10px;text-align:right;"><button class="primary" onclick="createNewDraft()">保存并开始改稿</button></div>
+  `);
+}
+
+async function createNewDraft() {
+  const title = (document.getElementById('newDraftTitle').value || '').trim();
+  const rawText = (document.getElementById('newDraftBody').value || '').trim();
+  if (!title || !rawText) { toast('标题和正文不能为空'); return; }
+  const day = document.getElementById('daySelect').value || new Date().toISOString().slice(0, 10);
+  if (IS_CLOUD) {
+    const did = `d_m${Date.now().toString(36)}`;
+    const paras = fullTextToParagraphs(rawText, []);
+    const rec = {
+      id: did, date: day, source: 'studio-paste', hasLocalEdit: true,
+      title, originalTitle: title, slotNo: '', sigMode: 'auto', customSig: '',
+      source_urls: [], paragraphs: paras, updatedAt: new Date().toISOString().slice(0, 19) + 'Z',
+    };
+    rec.audit = computeClientAudit(rec);
+    DRAFTS.unshift(rec);
+    closeModal();
+    selectDraft(did);
+    scheduleDraftSave(true);
+    toast('已创建新稿并开始同步');
+    return;
+  }
+  const res = await api('/api/draft/save', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({date: day, title, rawText, source: 'studio-paste'}),
+  });
+  closeModal();
+  await loadDrafts(day);
+  selectDraft(res.draft.id);
+  toast('已创建并载入新稿');
+}
+
+function downloadDraftDocx() {
+  if (!CUR_DRAFT) return;
+  const slot = (CUR_DRAFT.slotNo || '').trim();
+  const prefix = slot ? `${slot}_` : '';
+  const safeT = (CUR_DRAFT.title || '稿件').replace(/[\\/:*?"<>|\r\n]+/g, '_').trim().slice(0, 56);
+  const fname = `${prefix}${safeT}.docx`;
+  if (IS_CLOUD) {
+    const blob = buildDocxBlobInBrowser(CUR_DRAFT);
+    triggerBlobDownload(blob, fname);
+    toast(`已纯前端生成无图 Word：${fname}`);
+    return;
+  }
+  // Use browser blob directly if unsaved changes exist, or hit server API
+  const blob = buildDocxBlobInBrowser(CUR_DRAFT);
+  triggerBlobDownload(blob, fname);
+  toast(`已下载无图 Word：${fname}`);
+}
+
+function copyCleanDraft() {
+  if (!CUR_DRAFT) return;
+  const sig = computeResolvedSig(CUR_DRAFT);
+  const body = paragraphsToFullText(CUR_DRAFT.paragraphs || []);
+  const full = [stripMdInline(CUR_DRAFT.title), sig ? `\n${sig}` : '', '\n\n', body].join('');
+  navigator.clipboard.writeText(full);
+  toast('已复制纯净全文（无 Markdown 符号）');
+}
+
+function downloadDayZip() {
+  const d = document.getElementById('daySelect').value;
+  if (!d) return;
+  if (IS_CLOUD) {
+    if (!DRAFTS.length) { toast('当日无稿件'); return; }
+    // Pack all drafts purely in browser using our ZIP builder
+    const files = [];
+    const used = new Set();
+    const pending = DRAFTS.map(async dr => {
+      const slot = (dr.slotNo || '').trim();
+      const prefix = slot ? `${slot}_` : '';
+      const safeT = (dr.title || '稿件').replace(/[\\/:*?"<>|\r\n]+/g, '_').trim().slice(0, 56);
+      let fn = `${prefix}${safeT}.docx`;
+      let n = 2;
+      while (used.has(fn)) { fn = `${prefix}${safeT}_${n++}.docx`; }
+      used.add(fn);
+      const ab = await buildDocxBlobInBrowser(dr).arrayBuffer();
+      files.push({name: fn, bytes: new Uint8Array(ab)});
+    });
+    Promise.all(pending).then(() => {
+      const z = buildStoreZipUint8(files);
+      triggerBlobDownload(new Blob([z], {type: 'application/zip'}), `改稿打包_${d}.zip`);
+      toast(`已纯前端打包 ${files.length} 篇 Word (.zip)`);
+    });
+    return;
+  }
+  window.location.href = `/api/drafts/${encodeURIComponent(d)}/export-zip`;
+}
+
+// ==================== 8. PC KEYBOARD SHORTCUTS (TAB 2) ====================
+document.addEventListener('keydown', (e) => {
+  if (CURRENT_TAB !== 'drafts' || !CUR_DRAFT) return;
+  const tag = (document.activeElement && document.activeElement.tagName) || '';
+  const inInput = (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT');
+
+  // Ctrl+Z / Ctrl+Y / Alt+C work anytime (outside textarea text-undo)
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !inInput) {
+    if (e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undoDraft(); return; }
+    if (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey)) { e.preventDefault(); redoDraft(); return; }
+  }
+  if (e.altKey && e.key.toLowerCase() === 'c') { e.preventDefault(); runFlashCheck(); return; }
+  if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    e.preventDefault();
+    const curI = DRAFTS.findIndex(x => x.id === CUR_DRAFT.id);
+    if (curI >= 0 && DRAFTS.length > 1) {
+      const nextI = (curI + (e.key === 'ArrowDown' ? 1 : -1) + DRAFTS.length) % DRAFTS.length;
+      selectDraft(DRAFTS[nextI].id);
+    }
+    return;
+  }
+
+  if (inInput || EDIT_MODE !== 'card') return;
+  const paras = CUR_DRAFT.paragraphs || [];
+  if (!paras.length) return;
+
+  if (e.key === 'j' || e.key === 'J' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    FOCUS_PARA_IDX = Math.min(paras.length - 1, FOCUS_PARA_IDX + 1);
+    FOCUS_SENT_IDX = -1;
+    renderCardParagraphs();
+    document.getElementById(`para_card_${FOCUS_PARA_IDX}`)?.scrollIntoView({behavior: 'smooth', block: 'center'});
+  } else if (e.key === 'k' || e.key === 'K' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    FOCUS_PARA_IDX = Math.max(0, FOCUS_PARA_IDX - 1);
+    FOCUS_SENT_IDX = -1;
+    renderCardParagraphs();
+    document.getElementById(`para_card_${FOCUS_PARA_IDX}`)?.scrollIntoView({behavior: 'smooth', block: 'center'});
+  } else if (e.key === 'ArrowRight') {
+    e.preventDefault();
+    const p = paras[FOCUS_PARA_IDX];
+    if (p && !p.deleted) {
+      const sents = ensureParagraphSentences(p);
+      FOCUS_SENT_IDX = Math.min(sents.length - 1, FOCUS_SENT_IDX + 1);
+      renderCardParagraphs();
+    }
+  } else if (e.key === 'ArrowLeft') {
+    e.preventDefault();
+    const p = paras[FOCUS_PARA_IDX];
+    if (p && !p.deleted) {
+      FOCUS_SENT_IDX = Math.max(-1, FOCUS_SENT_IDX - 1);
+      renderCardParagraphs();
+    }
+  } else if (e.key === ' ' || e.key === 'Delete' || e.key === 'Backspace') {
+    e.preventDefault();
+    if (FOCUS_SENT_IDX >= 0) toggleSentenceStrike(FOCUS_PARA_IDX, FOCUS_SENT_IDX);
+    else toggleDeletePara(FOCUS_PARA_IDX);
+  } else if (e.key === 'e' || e.key === 'E' || e.key === 'Enter') {
+    e.preventDefault();
+    openParaEditor(FOCUS_PARA_IDX);
+  }
+});
+
+function showModal(html) {
+  document.getElementById('modalBox').innerHTML = html;
+  document.getElementById('modalMask').classList.add('show');
+}
+function closeModal() {
+  document.getElementById('modalMask').classList.remove('show');
+}
+
+init();
+</script>
+</body>
+</html>
