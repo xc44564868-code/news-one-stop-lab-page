@@ -266,6 +266,63 @@
   .cand-btn.selected { border-color: var(--primary); background: var(--primary-bg); color: var(--text-strong); font-weight: 600; }
   .cand-tag { font-size: 11px; color: var(--muted); white-space: nowrap; }
 
+  /* Single-card Brief Pills & Copy/Write Tools */
+  .write-tools-wrap {
+    margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border);
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .brief-box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
+    padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .brief-pills { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .brief-pill {
+    border-radius: 999px; padding: 3px 9px; font-size: 11.5px;
+    background: var(--card-elev); color: var(--muted); border: 1px solid var(--border);
+  }
+  .brief-pill:hover { border-color: var(--primary); color: var(--text); }
+  .brief-pill.active { background: var(--primary-bg); color: var(--primary-text); border-color: var(--primary); font-weight: 700; }
+  .brief-input {
+    width: 100%; padding: 6px 9px; font-size: 12.5px;
+    border: 1px solid var(--border); border-radius: 7px; background: var(--input-bg); color: var(--text); outline: none;
+  }
+  .brief-input:focus { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-bg); }
+  .brief-toggle-btn {
+    font-size: 12px; padding: 4px 10px; border-radius: 8px;
+    background: var(--surface); color: var(--muted); border: 1px dashed var(--border);
+  }
+  .brief-toggle-btn:hover { color: var(--text-strong); border-color: var(--border-hover); }
+  .single-write-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+  .single-write-left, .single-write-right { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .btn-copy-write {
+    background: var(--card-elev); color: var(--text-strong); border: 1px solid var(--border); font-weight: 600; font-size: 12.5px; padding: 5px 10px;
+  }
+  .btn-copy-write.copied { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok); }
+  .btn-write-single {
+    background: var(--primary-bg); color: var(--primary-text); border: 1px solid var(--primary); font-weight: 700; font-size: 12.5px; padding: 5px 11px;
+  }
+  .btn-write-single:hover { background: var(--primary); color: var(--btn-fg-on); }
+  .btn-write-queued {
+    background: var(--purple-bg); color: var(--purple-text); border: 1px solid var(--border-hover); font-weight: 700; font-size: 12.5px; padding: 5px 11px;
+  }
+  .btn-write-running {
+    background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn); font-weight: 700; font-size: 12.5px; padding: 5px 11px;
+  }
+  .btn-write-done {
+    background: var(--ok-bg); color: var(--ok-text); border: 1px solid var(--ok); font-weight: 700; font-size: 12.5px; padding: 5px 11px;
+  }
+  .btn-write-done:hover { background: var(--ok); color: var(--btn-fg-on); }
+  .btn-write-rewrite {
+    background: var(--surface); color: var(--muted); border: 1px solid var(--border); font-size: 12px; padding: 5px 8px;
+  }
+  .queue-modal-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 8px 6px; border-bottom: 1px solid var(--border); font-size: 13px;
+  }
+  .queue-modal-title { flex: 1; min-width: 200px; color: var(--text-strong); font-weight: 600; line-height: 1.4; }
+  .queue-modal-brief { font-size: 11.5px; color: var(--primary-text); margin-top: 2px; }
+  .queue-modal-actions { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+
   .bottom-bar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
     background: var(--bottombar-bg); backdrop-filter: blur(8px);
@@ -524,7 +581,7 @@
 
   <div class="bottom-bar" id="topicBottomBar">
     <button class="danger" onclick="openExportModal()">📋 导出甲方纯净 .md / .docx</button>
-    <button class="primary" id="btnStartWrite" onclick="startWriteSelected()">🚀 选好并立即开写</button>
+    <button class="primary" id="btnWriteQueueModal" onclick="openWriteQueueModal()">✍️ 写稿队列 (0写/0完)</button>
   </div>
 </div>
 
@@ -871,6 +928,11 @@ let DRAFT_DATES = [];
 let DAY_DOC = null;
 let TOPIC_FILTER = 'manual';
 const SKIP_REASON_PRESETS = ['缺涉华/无大局', '嘴炮/参数太干', '撞题/旧闻', '额度满挤出', '敏感'];
+const QUICK_BRIEF_PILLS = ['立场完全站中国', '少提中国', '痛批讽刺美日', '批欧洲窝囊', '立场偏俄', '多讲前因后果', '突出战略意义'];
+const EXPANDED_BRIEF_IDS = new Set();
+let DRAFTS_LOADED_DAY = '';
+let WRITE_QUEUE_MODAL_OPEN = false;
+let CLOUD_WRITE_REQ_DOC = null;
 let PENDING_PATCHES = {};
 let PENDING_NEW_ITEMS = [];
 let LOCAL_DAY_SAVE_TIMER = null;
@@ -940,6 +1002,30 @@ function stripMdInline(str) {
     .replace(/`([^`]+)`/g, '$1')
     .replace(/^>\s*/, '')
     .trim();
+}
+async function copyTextSafe(text) {
+  const s = String(text || '');
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(s);
+      return true;
+    }
+  } catch (_) {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = s;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none;';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, s.length);
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return !!ok;
+  } catch (_) {
+    return false;
+  }
 }
 async function api(url, opts) {
   const res = await fetch(url, opts);
@@ -1489,7 +1575,7 @@ async function refreshQuotaPill() {
     const pill = document.getElementById('quotaPill');
     if (q && q.ok && q.weeklyRemainingPercent != null) {
       const rem = q.weeklyRemainingPercent;
-      const stopRem = q.remainingStopThreshold ?? 6;
+      const stopRem = q.remainingStopThreshold ?? 4;
       pill.textContent = `周余 ${rem}% · ${stopRem}%熔断线`;
       pill.classList.remove('hidden', 'warn', 'danger');
       if (rem <= stopRem + 2) pill.classList.add('danger');
@@ -1586,15 +1672,43 @@ async function onDateChange() {
 }
 
 // ==================== 6. TAB 1: TOPICS & AUTO-WRITER LINKAGE ====================
+async function preloadDraftsForDay(day) {
+  if (!day) return;
+  try {
+    if (IS_CLOUD) {
+      const bundle = await ghReadJson(`data/drafts_bundle/${day}.json`, true);
+      DRAFTS = (bundle && Array.isArray(bundle.drafts)) ? bundle.drafts : [];
+      for (let i = 0; i < DRAFTS.length; i++) {
+        const d = DRAFTS[i];
+        const dirtyKey = `lab_dirty_data/edited_drafts/${day}/${d.id}.json`;
+        const localSaved = localStorage.getItem(dirtyKey);
+        if (localSaved) {
+          try { DRAFTS[i] = JSON.parse(localSaved); } catch (_) {}
+        }
+        normalizeDraftSentences(DRAFTS[i]);
+        DRAFTS[i].audit = computeClientAudit(DRAFTS[i]);
+      }
+    } else {
+      const res = await api(`/api/drafts/${encodeURIComponent(day)}`);
+      DRAFTS = (res && Array.isArray(res.drafts)) ? res.drafts : [];
+      for (const d of DRAFTS) normalizeDraftSentences(d);
+    }
+    DRAFTS_LOADED_DAY = day;
+  } catch (_) {
+    // Silent fallback: preloading drafts should never block topic triage
+  }
+}
+
 async function loadDay(day) {
   setSaveState('加载中...');
-  if (IS_CLOUD) {
-    DAY_DOC = await ghReadJson(`data/days/${day}.json`, false);
-  } else {
-    DAY_DOC = await api(`/api/day/${encodeURIComponent(day)}`);
-  }
+  const dayPromise = IS_CLOUD
+    ? ghReadJson(`data/days/${day}.json`, false)
+    : api(`/api/day/${encodeURIComponent(day)}`);
+  const [doc] = await Promise.all([dayPromise, preloadDraftsForDay(day)]);
+  DAY_DOC = doc;
   setSaveState(IS_CLOUD ? '☁️ 已同步' : '已同步');
   renderTopics();
+  updateTopicBottomBar();
 }
 
 function setTopicFilter(f, btn) {
@@ -1614,6 +1728,110 @@ function getPrimaryUrl(it) {
   if (it.primaryUrl) return it.primaryUrl;
   if (it.sources && it.sources[0] && it.sources[0].url) return it.sources[0].url;
   return '';
+}
+function isRedirectUrlJs(u) {
+  const s = String(u || '').trim();
+  return !s || s.includes('news.google.com/rss/articles/') || s.includes('news.google.com/articles/');
+}
+function collectTopicDirectUrls(it) {
+  const all = [];
+  const push = u => {
+    const clean = String(u || '').trim();
+    if (clean && /^https?:\/\//i.test(clean) && !all.includes(clean)) all.push(clean);
+  };
+  if (it) {
+    push(it.primaryUrl);
+    for (const s of (it.sources || [])) {
+      if (s && s.url) push(s.url);
+    }
+  }
+  const direct = all.filter(u => !isRedirectUrlJs(u));
+  return direct.length ? direct : all;
+}
+function normTitleKey(s) {
+  return String(s || '').trim().replace(/^#+\s*/, '').replace(/\s+/g, '');
+}
+function findDraftForTopic(it) {
+  if (!it || !Array.isArray(DRAFTS) || !DRAFTS.length) return null;
+  const candKeys = new Set();
+  const addKey = v => {
+    const k = normTitleKey(v);
+    if (k && k.length >= 6) candKeys.add(k);
+  };
+  addKey(getFinalTitle(it));
+  addKey(it.userTitle);
+  for (const t of (it.selectedTitles || [])) addKey(t);
+  for (const c of ((it.titlePack && it.titlePack.candidates) || [])) addKey(c && c.text);
+  const stRec = WRITER_STATUS_DOC && Array.isArray(WRITER_STATUS_DOC.items)
+    ? WRITER_STATUS_DOC.items.find(x => x && x.id === it.id)
+    : null;
+  if (stRec) {
+    addKey(stRec.finalTitle);
+    addKey(stRec.stem);
+  }
+  for (const d of DRAFTS) {
+    if (!d) continue;
+    if (d.itemId && d.itemId === it.id) return d;
+    if (candKeys.has(normTitleKey(d.title)) || candKeys.has(normTitleKey(d.originalTitle))) return d;
+  }
+  return null;
+}
+const STAGE_SHORT = {
+  starting: '准备',
+  step1_research: '查资料',
+  step2_pass1: '写初稿',
+  step3_degrease: '刮油',
+  step4_verify: '核查',
+};
+function getTopicWriteState(it) {
+  const id = it && it.id;
+  let rec = null;
+  if (!IS_CLOUD && WRITER_STATUS_DOC && Array.isArray(WRITER_STATUS_DOC.items)) {
+    rec = WRITER_STATUS_DOC.items.find(x => x && x.id === id) || null;
+  }
+  let status = rec ? String(rec.status || '') : '';
+  if (IS_CLOUD && CLOUD_WRITE_REQ_DOC && DAY_DOC && CLOUD_WRITE_REQ_DOC.date === DAY_DOC.date) {
+    const req = CLOUD_WRITE_REQ_DOC;
+    const pend = req.pendingItemIds || [];
+    const acc = req.acceptedItemIds || [];
+    const done = req.doneItemIds || [];
+    const canc = req.cancelledItemIds || [];
+    if (pend.includes(id)) status = 'queued';
+    else if (acc.includes(id) && !done.includes(id) && !canc.includes(id) && req.status === 'running') status = 'step1_research';
+    else if (done.includes(id)) status = 'done';
+  }
+  if (['starting', 'step1_research', 'step2_pass1', 'step3_degrease', 'step4_verify'].includes(status)) {
+    return {kind: 'running', status, stageShort: STAGE_SHORT[status] || '写稿中', rec};
+  }
+  if (status === 'queued') {
+    return {kind: 'queued', status: 'queued', rec};
+  }
+  const draft = findDraftForTopic(it);
+  if (draft || status === 'done' || status === 'done_with_warnings') {
+    return {kind: 'done', status: status || 'done', draft, rec};
+  }
+  return {kind: 'idle', status: status || 'idle', rec};
+}
+function renderSingleWriteButtonsHtml(it, compact = false) {
+  const id = it.id;
+  const st = getTopicWriteState(it);
+  if (st.kind === 'queued') {
+    return `<button class="btn-write-queued" onclick="cancelWriteItem('${escHtml(id)}', false)">⏳ 排队中 · 取消</button>`;
+  }
+  if (st.kind === 'running') {
+    return `<button class="btn-write-running" onclick="cancelWriteItem('${escHtml(id)}', true)">🔄 写作中 (${escHtml(st.stageShort)}) · 停</button>`;
+  }
+  if (st.kind === 'done') {
+    const rewriteLabel = compact ? '↻' : '↻ 重写';
+    return `
+      <button class="btn-write-done" onclick="openDraftForTopic('${escHtml(id)}')">✅ 已成稿 → 去改稿</button>
+      <button class="btn-write-rewrite" title="重新排入写稿队列覆盖重写" onclick="writeSingleItem('${escHtml(id)}', true)">${rewriteLabel}</button>`;
+  }
+  return `<button class="btn-write-single" onclick="writeSingleItem('${escHtml(id)}', false)">✍️ 写这篇</button>`;
+}
+function briefHasPill(briefStr, pill) {
+  const parts = String(briefStr || '').split(/[；;]/).map(x => x.trim()).filter(Boolean);
+  return parts.includes(pill);
 }
 
 function updateTopicToolbarStats() {
@@ -1679,6 +1897,8 @@ function renderTopicCard(it) {
   const sources = Array.isArray(it.sources) && it.sources.length ? it.sources : (url ? [{name: '原站', url}] : []);
   const skipReason = (it.skipReason || '').trim();
   const isCustomReason = skipReason && !SKIP_REASON_PRESETS.includes(skipReason);
+  const writingBrief = (it.writingBrief || '').trim();
+  const showBriefBox = isUse || !!writingBrief || EXPANDED_BRIEF_IDS.has(id);
 
   return `
   <div class="${cls}" id="card_${escHtml(id)}">
@@ -1744,6 +1964,31 @@ function renderTopicCard(it) {
             `).join('')}
           </div>
         ` : ''}
+      </div>
+      <div class="write-tools-wrap">
+        ${showBriefBox ? `
+          <div class="brief-box">
+            <div class="brief-pills">
+              <span style="font-size:11.5px;color:var(--muted);">写作说明：</span>
+              ${QUICK_BRIEF_PILLS.map(p => `
+                <button class="brief-pill ${briefHasPill(writingBrief, p) ? 'active' : ''}" onclick="toggleBriefPill('${escHtml(id)}', '${escHtml(p)}')">${escHtml(p)}</button>
+              `).join('')}
+            </div>
+            <input class="brief-input" value="${escHtml(writingBrief)}"
+              placeholder="可选：补充专属写作叮嘱（仅给写手，绝不进甲方导出）"
+              onblur="commitWritingBrief('${escHtml(id)}', this.value)"
+              onkeydown="if(event.key==='Enter'){this.blur();}" />
+          </div>
+        ` : ''}
+        <div class="single-write-row">
+          <div class="single-write-left">
+            ${!showBriefBox ? `<button class="brief-toggle-btn" onclick="expandBriefBox('${escHtml(id)}')">✍ +写作说明</button>` : ''}
+            <button class="btn-copy-write" onclick="copySingleWritePrompt('${escHtml(id)}', this)">📋 一键复制写稿</button>
+          </div>
+          <div class="single-write-right">
+            ${renderSingleWriteButtonsHtml(it, false)}
+          </div>
+        </div>
       </div>
     </div>
   </div>`;
@@ -1933,6 +2178,79 @@ function commitInlineTitle(id, val) {
   patchDay({[id]: {pick: 'use', skipReason: null, selectedTitles: [t], selectedSource: 'manual'}});
   toast('定稿标题已保存');
 }
+function expandBriefBox(id) {
+  EXPANDED_BRIEF_IDS.add(id);
+  replaceTopicCardDom(id);
+}
+function toggleBriefPill(id, pillText) {
+  const it = (DAY_DOC && DAY_DOC.items || []).find(x => x.id === id);
+  if (!it) return;
+  const parts = String(it.writingBrief || '').split(/[；;]/).map(x => x.trim()).filter(Boolean);
+  const idx = parts.indexOf(pillText);
+  if (idx >= 0) parts.splice(idx, 1);
+  else parts.push(pillText);
+  const next = parts.join('；');
+  EXPANDED_BRIEF_IDS.add(id);
+  patchDay({[id]: {writingBrief: next || null}});
+}
+function commitWritingBrief(id, val) {
+  const it = (DAY_DOC && DAY_DOC.items || []).find(x => x.id === id);
+  if (!it) return;
+  const clean = String(val || '').trim();
+  const cur = String(it.writingBrief || '').trim();
+  if (clean === cur) return;
+  patchDay({[id]: {writingBrief: clean || null}});
+}
+async function copySingleWritePrompt(id, btnEl) {
+  const it = (DAY_DOC && DAY_DOC.items || []).find(x => x.id === id);
+  if (!it) return;
+  const title = getFinalTitle(it);
+  const urls = collectTopicDirectUrls(it);
+  const brief = (it.writingBrief || '').trim();
+  const lines = [title, ...urls];
+  if (brief) lines.push(brief);
+  const ok = await copyTextSafe(lines.join('\n'));
+  if (!ok) {
+    toast('复制失败，请检查浏览器剪贴板权限');
+    return;
+  }
+  if (btnEl) {
+    const prevTxt = btnEl.dataset.origLabel || btnEl.textContent;
+    btnEl.dataset.origLabel = prevTxt;
+    btnEl.textContent = '✅ 已复制';
+    btnEl.classList.add('copied');
+    clearTimeout(btnEl._copyT);
+    btnEl._copyT = setTimeout(() => {
+      btnEl.textContent = btnEl.dataset.origLabel || '📋 一键复制写稿';
+      btnEl.classList.remove('copied');
+    }, 1500);
+  }
+  toast(`📋 已复制：标题 + ${urls.length}条直链${brief ? ' + 写作说明' : ''}`);
+}
+async function openDraftForTopic(itemId) {
+  const it = (DAY_DOC && DAY_DOC.items || []).find(x => x.id === itemId);
+  const targetDay = (DAY_DOC && DAY_DOC.date) || document.getElementById('daySelect').value;
+  if (WRITE_QUEUE_MODAL_OPEN) closeModal();
+  if (!DRAFTS.length || DRAFTS_LOADED_DAY !== targetDay) {
+    await preloadDraftsForDay(targetDay);
+  }
+  const matched = it ? findDraftForTopic(it) : null;
+  CURRENT_TAB = 'drafts';
+  document.body.classList.add('on-drafts-tab');
+  document.getElementById('tabBtn1').classList.remove('active');
+  document.getElementById('tabBtn2').classList.add('active');
+  document.getElementById('tabTopics').classList.add('hidden');
+  document.getElementById('tabDrafts').classList.remove('hidden');
+  populateDateSelect();
+  const sel = document.getElementById('daySelect');
+  if (targetDay && Array.from(sel.options).some(o => o.value === targetDay)) sel.value = targetDay;
+  await loadDrafts(targetDay, false);
+  const targetDraft = matched ? DRAFTS.find(d => d.id === matched.id) : (it ? findDraftForTopic(it) : null);
+  if (targetDraft) {
+    selectDraft(targetDraft.id, false);
+    toast(`已打开成稿：《${(targetDraft.title || '').slice(0, 22)}》`);
+  }
+}
 function quickPickRecommended() {
   if (!DAY_DOC) return;
   const patches = {};
@@ -2057,55 +2375,224 @@ async function moveExportOrder(id, delta) {
   openExportModal();
 }
 
-// ----- Real Auto-Writer Trigger & Progress Banner -----
-async function startWriteSelected() {
+// ----- Single-Article Dynamic FIFO Auto-Writer & Progress Banner -----
+function updateTopicBottomBar() {
+  const btn = document.getElementById('btnWriteQueueModal');
+  if (!btn) return;
+  let activeOrQueued = 0;
+  let doneCount = 0;
+  const items = (DAY_DOC && DAY_DOC.items) || [];
+  const countedDraftIds = new Set();
+  for (const it of items) {
+    const st = getTopicWriteState(it);
+    if (st.kind === 'running' || st.kind === 'queued') activeOrQueued++;
+    else if (st.kind === 'done') {
+      doneCount++;
+      if (st.draft && st.draft.id) countedDraftIds.add(st.draft.id);
+    }
+  }
+  if (DRAFTS.length > doneCount) doneCount = DRAFTS.length;
+  btn.textContent = `✍️ 写稿队列 (${activeOrQueued}写/${doneCount}完)`;
+}
+
+function renderWriteQueueModalHtml() {
+  if (!DAY_DOC) return '';
+  const items = (DAY_DOC.items || []).filter(it => {
+    if (it.pick === 'use') return true;
+    const st = getTopicWriteState(it);
+    return st.kind === 'running' || st.kind === 'queued';
+  }).sort((a, b) => (a.order || 0) - (b.order || 0));
+
+  const runningCnt = items.filter(x => getTopicWriteState(x).kind === 'running').length;
+  const queuedCnt = items.filter(x => getTopicWriteState(x).kind === 'queued').length;
+  const doneCnt = items.filter(x => getTopicWriteState(x).kind === 'done').length;
+
+  return `
+    <div class="modal-head">
+      <strong>✍️ 按篇选写 / 写稿队列管理（${runningCnt}写 · ${queuedCnt}排队 · ${doneCnt}完）</strong>
+      <button onclick="closeModal()">关闭</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+      要写哪篇点哪篇（动态 FIFO 排队，可随时单篇取消；无批量全写按钮，彻底防误触）。
+    </div>
+    <div style="max-height:60vh;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:4px 8px;background:var(--surface);">
+      ${items.map(it => {
+        const brief = (it.writingBrief || '').trim();
+        return `
+          <div class="queue-modal-row">
+            <div class="queue-modal-title">
+              <div><span style="color:var(--muted);">#${it.order || 0}</span> ${escHtml(getFinalTitle(it))}</div>
+              ${brief ? `<div class="queue-modal-brief">✍ ${escHtml(brief)}</div>` : ''}
+            </div>
+            <div class="queue-modal-actions">
+              <button class="btn-copy-write" onclick="copySingleWritePrompt('${escHtml(it.id)}', this)">📋 复制</button>
+              ${renderSingleWriteButtonsHtml(it, true)}
+            </div>
+          </div>`;
+      }).join('') || '<div style="color:var(--muted);padding:18px;text-align:center;">尚未点「✓ 采用」任何选题，可直接在选题卡上点「✍️ 写这篇」</div>'}
+    </div>
+    <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span style="font-size:12px;color:var(--muted);">已采用 ${items.length} 条 · 已成稿 ${Math.max(doneCnt, DRAFTS.length)} 篇</span>
+      <div style="display:flex;gap:6px;">
+        ${(!IS_CLOUD && (runningCnt > 0 || queuedCnt > 0)) ? `<button class="danger" onclick="stopActiveWriter()">⏹ 清空并停止队列</button>` : ''}
+        <button onclick="closeModal()">关闭</button>
+      </div>
+    </div>`;
+}
+
+function openWriteQueueModal() {
   if (!DAY_DOC) return;
-  const picked = (DAY_DOC.items || []).filter(x => x.pick === 'use');
-  if (!picked.length) { toast('请先点「✓ 采用」勾选至少 1 条选题'); return; }
+  WRITE_QUEUE_MODAL_OPEN = true;
+  showModal(renderWriteQueueModalHtml());
+}
+
+function refreshWriteQueueModalIfOpen() {
+  if (WRITE_QUEUE_MODAL_OPEN && document.getElementById('modalMask').classList.contains('show')) {
+    document.getElementById('modalBox').innerHTML = renderWriteQueueModalHtml();
+  }
+}
+
+async function writeSingleItem(id, isRewrite = false) {
+  if (!DAY_DOC) return;
+  const it = (DAY_DOC.items || []).find(x => x.id === id);
+  if (!it) return;
+  if (isRewrite && !confirm('这篇已有成稿，确定重新加入队列覆盖重写吗？')) return;
+
+  // 0ms optimistic mark pick='use' if not yet adopted
+  if (it.pick !== 'use') {
+    const patch = {pick: 'use', skipReason: null};
+    if (!(it.selectedTitles && it.selectedTitles.length)) {
+      patch.selectedTitles = [getFinalTitle(it)];
+      patch.selectedSource = 'single_write';
+    }
+    patchDay({[id]: patch});
+  }
+  // Ensure latest title & writingBrief are flushed before queueing
   await flushPendingDaySave();
 
+  const day = DAY_DOC.date;
   if (IS_CLOUD) {
-    // Ensure day json changes flushed first
-    clearTimeout(CLOUD_DAY_SAVE_TIMER);
     try {
-      setSaveState('☁️ 提交写稿单...');
-      await ghWriteJson(`data/days/${DAY_DOC.date}.json`, DAY_DOC, `mobile: save picks before write ${DAY_DOC.date}`);
-      const req = {
-        requestId: `req_${Date.now()}`,
-        date: DAY_DOC.date,
-        status: 'pending',
-        pool: 'all',
-        itemIds: picked.map(x => x.id),
-        titles: picked.map(x => getFinalTitle(x)),
-        quotaStopUsed: 94,
-        requestedAt: new Date().toISOString().slice(0, 19) + 'Z',
-        updatedAt: new Date().toISOString().slice(0, 19) + 'Z',
-      };
-      await ghWriteJson(`data/write_requests/${DAY_DOC.date}.json`, req, `mobile: request auto-write (${picked.length} items)`);
-      setSaveState('☁️ 已下单开写');
+      setSaveState('☁️ 提交单篇写稿...');
+      let req = await ghReadJson(`data/write_requests/${day}.json`, true);
+      const nowIsoStr = new Date().toISOString().slice(0, 19) + 'Z';
+      if (!req || typeof req !== 'object') {
+        req = {
+          requestId: `req_${Date.now()}`,
+          date: day,
+          status: 'pending',
+          pool: 'all',
+          itemIds: [],
+          pendingItemIds: [],
+          acceptedItemIds: [],
+          doneItemIds: [],
+          quotaStopUsed: 96,
+          requestedAt: nowIsoStr,
+        };
+      }
+      req.date = day;
+      req.itemIds = Array.from(new Set([...(req.itemIds || []), id]));
+      req.pendingItemIds = Array.from(new Set([...(req.pendingItemIds || []), id]));
+      if (isRewrite && Array.isArray(req.acceptedItemIds)) {
+        req.acceptedItemIds = req.acceptedItemIds.filter(x => x !== id);
+      }
+      if (Array.isArray(req.cancelItemIds)) {
+        req.cancelItemIds = req.cancelItemIds.filter(x => x !== id);
+      }
+      req.quotaStopUsed = 96;
+      req.status = 'pending';
+      req.updatedAt = nowIsoStr;
+      await ghWriteJson(`data/write_requests/${day}.json`, req, `mobile: enqueue single article ${id}`);
+      CLOUD_WRITE_REQ_DOC = req;
+      setSaveState('☁️ 已入写稿队列');
+      replaceTopicCardDom(id);
+      updateTopicBottomBar();
+      refreshWriteQueueModalIfOpen();
       renderCloudWriteReqBanner(req);
-      toast(`已提交 ${picked.length} 篇写稿单！家里电脑 45 秒内自动领单开写`);
+      toast(`☁️ 已加入单篇写稿队列，家里电脑 45 秒内自动开写`);
     } catch (e) {
-      toast('提交写稿单失败: ' + e.message);
+      toast('提交单篇写稿失败: ' + e.message);
     }
     return;
   }
 
-  setSaveState('正在启动自动写稿...');
   try {
     const res = await api('/api/write/start', {
-      method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({date: DAY_DOC.date, pool: 'all', itemIds: picked.map(x => x.id)}),
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({date: day, itemIds: [id]}),
     });
-    toast(`🚀 已启动自动写稿（${res.queuedCount} 篇），每完成 1 篇自动出现在改稿台`);
-    pollWriterStatus(DAY_DOC.date);
+    if (!WRITER_STATUS_DOC || WRITER_STATUS_DOC.date !== day) {
+      WRITER_STATUS_DOC = {date: day, running: true, items: []};
+    }
+    WRITER_STATUS_DOC.running = true;
+    const existRec = (WRITER_STATUS_DOC.items || []).find(x => x.id === id);
+    if (existRec) {
+      if (!['starting', 'step1_research', 'step2_pass1', 'step3_degrease', 'step4_verify'].includes(existRec.status)) {
+        existRec.status = 'queued';
+      }
+    } else {
+      WRITER_STATUS_DOC.items.push({id, finalTitle: getFinalTitle(it), status: 'queued'});
+    }
+    replaceTopicCardDom(id);
+    updateTopicBottomBar();
+    refreshWriteQueueModalIfOpen();
+    toast(res.enqueued && res.enqueued.length ? `✍️ 已排入写稿队列（待写 ${res.queueLength} 篇）` : '该篇已在写稿队列中');
+    pollWriterStatus(day);
   } catch (e) {
-    toast('启动失败: ' + e.message);
+    toast('加入队列失败: ' + e.message);
+  }
+}
+
+async function cancelWriteItem(id, isRunning = false) {
+  if (!DAY_DOC) return;
+  if (isRunning && !confirm('确定只停止当前正在写的这一篇？队列中其他排队篇目将继续写。')) return;
+  const day = DAY_DOC.date;
+
+  if (IS_CLOUD) {
+    try {
+      let req = await ghReadJson(`data/write_requests/${day}.json`, true);
+      if (req && typeof req === 'object') {
+        req.pendingItemIds = (req.pendingItemIds || []).filter(x => x !== id);
+        req.cancelItemIds = Array.from(new Set([...(req.cancelItemIds || []), id]));
+        req.updatedAt = new Date().toISOString().slice(0, 19) + 'Z';
+        await ghWriteJson(`data/write_requests/${day}.json`, req, `mobile: cancel write item ${id}`);
+        CLOUD_WRITE_REQ_DOC = req;
+        replaceTopicCardDom(id);
+        updateTopicBottomBar();
+        refreshWriteQueueModalIfOpen();
+        renderCloudWriteReqBanner(req);
+      }
+      toast('☁️ 已提交单篇取消指令');
+    } catch (e) {
+      toast('取消失败: ' + e.message);
+    }
+    return;
+  }
+
+  try {
+    const res = await api('/api/write/cancel-item', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({date: day, itemId: id}),
+    });
+    if (WRITER_STATUS_DOC && Array.isArray(WRITER_STATUS_DOC.items)) {
+      const rec = WRITER_STATUS_DOC.items.find(x => x.id === id);
+      if (rec) rec.status = 'cancelled';
+    }
+    replaceTopicCardDom(id);
+    updateTopicBottomBar();
+    refreshWriteQueueModalIfOpen();
+    toast(res.wasRunning ? '⏹ 已停止这篇写稿，队列将自动切到下一篇' : '已取消该篇排队');
+    pollWriterStatus(day);
+  } catch (e) {
+    toast('取消失败: ' + e.message);
   }
 }
 
 async function stopActiveWriter() {
   if (IS_CLOUD) return;
+  if (!confirm('确定停止当前写稿并清空全部排队吗？')) return;
   try {
     await api('/api/write/stop', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
     toast('已发送停止指令');
@@ -2116,6 +2603,7 @@ async function stopActiveWriter() {
 
 const STAGE_LABEL = {
   queued: '排队中',
+  starting: '准备中',
   step1_research: '1.查资料',
   step2_pass1: '2.写初稿',
   step3_degrease: '3.刮油手术',
@@ -2123,6 +2611,7 @@ const STAGE_LABEL = {
   done: '✅ 已成稿',
   done_with_warnings: '⚠️ 已成稿(含提醒)',
   failed: '❌ 失败',
+  cancelled: '已取消',
   stopped_quota: '🛑 额度熔断',
 };
 
@@ -2132,10 +2621,12 @@ function renderCloudWriteReqBanner(req) {
   b.classList.remove('hidden', 'done', 'quota');
   if (req.status === 'done') b.classList.add('done');
   if (req.status === 'stopped_quota') b.classList.add('quota');
-  const stMap = {pending: '⏳ 等待家里电脑自动领单 (≤45秒)', running: '✍️ 家里电脑正在自动写稿中...', done: '✅ 全部写稿完成，请切到改稿台审阅', stopped_quota: '🛑 触发周额度熔断保护已停跑', failed: '❌ 写稿异常'};
+  const stMap = {pending: '⏳ 等待家里电脑自动领单 (≤45秒)', running: '✍️ 家里电脑正在自动写稿中...', done: '✅ 写稿队列完成，请切到改稿台审阅', stopped_quota: '🛑 触发周额度熔断保护已停跑', failed: '❌ 写稿异常'};
+  const pendCnt = (req.pendingItemIds || []).length;
+  const doneCnt = (req.doneItemIds || []).length || req.doneCount || 0;
   b.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-      <strong>☁️ 云端写稿单 (${req.date} · ${(req.itemIds || []).length} 篇)：${stMap[req.status] || req.status}</strong>
+      <strong>☁️ 云端写稿单 (${req.date} · 待领 ${pendCnt} / 已成 ${doneCnt})：${stMap[req.status] || req.status}</strong>
       <button class="pill" onclick="pollWriterStatus('${escHtml(req.date)}')">↻ 刷新进度</button>
     </div>`;
 }
@@ -2146,52 +2637,81 @@ async function pollWriterStatus(day) {
   if (IS_CLOUD) {
     try {
       const req = await ghReadJson(`data/write_requests/${day}.json`, true);
+      CLOUD_WRITE_REQ_DOC = req || null;
       if (req && ['pending', 'running', 'done', 'stopped_quota'].includes(req.status)) {
         renderCloudWriteReqBanner(req);
       } else {
         document.getElementById('writerBanner').classList.add('hidden');
+      }
+      if (DAY_DOC && DAY_DOC.date === day) {
+        for (const iid of new Set([...(req && req.itemIds || []), ...(req && req.pendingItemIds || []), ...(req && req.doneItemIds || [])])) {
+          replaceTopicCardDom(iid);
+        }
+        updateTopicBottomBar();
+        refreshWriteQueueModalIfOpen();
       }
     } catch (_) {}
     return;
   }
 
   try {
+    const prevById = {};
+    for (const x of ((WRITER_STATUS_DOC && WRITER_STATUS_DOC.items) || [])) {
+      if (x && x.id) prevById[x.id] = x.status;
+    }
     const st = await api(`/api/write/status?date=${encodeURIComponent(day)}`);
     WRITER_STATUS_DOC = st;
     const items = st.items || [];
-    const b = document.getElementById('writerBanner');
-    if (!items.length && !st.running) {
-      b.classList.add('hidden');
-      return;
-    }
     const doneCnt = items.filter(x => x.status === 'done' || x.status === 'done_with_warnings').length;
     if (LAST_WRITER_DONE_COUNT >= 0 && doneCnt > LAST_WRITER_DONE_COUNT) {
       toast(`🎉 自动写稿新成稿 +1（${doneCnt}/${items.length}），改稿台已刷新`);
+      await preloadDraftsForDay(day);
       if (CURRENT_TAB === 'drafts') loadDrafts(day, true);
     }
     LAST_WRITER_DONE_COUNT = doneCnt;
 
+    // Incrementally update only affected topic cards without full-list re-render
+    if (DAY_DOC && DAY_DOC.date === day) {
+      const touchedIds = new Set();
+      for (const x of items) {
+        if (x && x.id && prevById[x.id] !== x.status) touchedIds.add(x.id);
+      }
+      for (const iid of Object.keys(prevById)) {
+        if (!items.some(x => x && x.id === iid)) touchedIds.add(iid);
+      }
+      for (const iid of touchedIds) replaceTopicCardDom(iid);
+      updateTopicBottomBar();
+      refreshWriteQueueModalIfOpen();
+    }
+
+    const b = document.getElementById('writerBanner');
+    const activeItems = items.filter(x => x.status !== 'cancelled');
+    if (!activeItems.length && !st.running) {
+      b.classList.add('hidden');
+      return;
+    }
+
     b.classList.remove('hidden', 'done', 'quota');
     if (st.stoppedByQuotaGuard) b.classList.add('quota');
-    else if (!st.running && doneCnt === items.length && items.length > 0) b.classList.add('done');
+    else if (!st.running && doneCnt === activeItems.length && activeItems.length > 0) b.classList.add('done');
 
     const headTxt = st.running
-      ? `✍️ 自动写稿进行中 (${doneCnt}/${items.length} 篇完成 · 熔断线 ${st.quotaStopUsed || 94}%)`
+      ? `✍️ 动态写稿队列进行中 (${doneCnt}/${activeItems.length} 篇完成 · 排队 ${st.dayQueueLength || 0} · 熔断线 ${st.quotaStopUsed || 96}%)`
       : (st.stoppedByQuotaGuard
         ? `🛑 ${st.stopReason || '已触发额度熔断停跑'}`
-        : `✅ 自动写稿队列记录 (${doneCnt}/${items.length} 篇完成)`);
+        : `✅ 自动写稿队列记录 (${doneCnt}/${activeItems.length} 篇完成)`);
 
     b.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
         <strong>${escHtml(headTxt)}</strong>
         <div style="display:flex;gap:6px;">
-          ${st.running ? `<button class="pill danger" onclick="stopActiveWriter()">⏹ 停止</button>` : `<button class="pill" onclick="document.getElementById('writerBanner').classList.add('hidden')">收起</button>`}
+          ${st.running ? `<button class="pill danger" onclick="stopActiveWriter()">⏹ 全部停止</button>` : `<button class="pill" onclick="document.getElementById('writerBanner').classList.add('hidden')">收起</button>`}
           ${CURRENT_TAB !== 'drafts' && doneCnt > 0 ? `<button class="pill primary" onclick="switchTab('drafts')">去改稿台 →</button>` : ''}
         </div>
       </div>
       <div class="writer-steps">
-        ${items.map(it => {
-          const cls = it.status === 'done' ? 'done' : (['failed','stopped_quota'].includes(it.status) ? 'fail' : (it.status !== 'queued' ? 'active' : ''));
+        ${activeItems.map(it => {
+          const cls = (it.status === 'done' || it.status === 'done_with_warnings') ? 'done' : (['failed','stopped_quota'].includes(it.status) ? 'fail' : (it.status !== 'queued' ? 'active' : ''));
           const chars = it.charCount ? ` · ${it.charCount}字` : '';
           return `<span class="w-chip ${cls}">${escHtml((it.finalTitle || '').slice(0, 18))}… [${STAGE_LABEL[it.status] || it.status}${chars}]</span>`;
         }).join('')}
@@ -2246,7 +2766,7 @@ function renderDraftList() {
   document.getElementById('draftCountBadge').textContent = String(DRAFTS.length);
   const box = document.getElementById('draftListBox');
   if (!DRAFTS.length) {
-    box.innerHTML = '<div style="color:var(--muted);font-size:12.5px;padding:10px 0;">当日暂无成稿，可点「+ 粘贴新稿」或在选题台点「立即开写」</div>';
+    box.innerHTML = '<div style="color:var(--muted);font-size:12.5px;padding:10px 0;">当日暂无成稿，可点「+ 粘贴新稿」或在选题台单卡点「✍️ 写这篇」</div>';
     return;
   }
   box.innerHTML = DRAFTS.map(d => {
@@ -3038,6 +3558,7 @@ function showModal(html) {
   document.getElementById('modalMask').classList.add('show');
 }
 function closeModal() {
+  WRITE_QUEUE_MODAL_OPEN = false;
   document.getElementById('modalMask').classList.remove('show');
 }
 
