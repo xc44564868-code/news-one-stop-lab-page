@@ -546,14 +546,37 @@
 <div class="toast" id="toast"></div>
 
 <script>
-// ==================== 0. DUAL-MODE TRANSPORT LAYER ====================
+// ==================== 0. URL BOOTSTRAP & DUAL-MODE TRANSPORT LAYER ====================
+let INITIAL_URL_DATE = '';
+let INITIAL_URL_TAB = '';
+(function bootstrapUrlParams() {
+  try {
+    const hashParams = new URLSearchParams(location.hash.replace(/^#/, ''));
+    const searchParams = new URLSearchParams(location.search);
+    const tok = (hashParams.get('token') || searchParams.get('token') || '').trim();
+    const dt = (hashParams.get('date') || searchParams.get('date') || '').trim();
+    const tb = (hashParams.get('tab') || searchParams.get('tab') || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dt)) INITIAL_URL_DATE = dt;
+    if (tb) INITIAL_URL_TAB = tb;
+    if (tok) {
+      localStorage.setItem('onestop_lab_gh_token', tok.trim());
+      hashParams.delete('token');
+      searchParams.delete('token');
+      const qs = searchParams.toString();
+      const hs = hashParams.toString();
+      const cleanUrl = location.pathname + (qs ? '?' + qs : '') + (hs ? '#' + hs : '');
+      history.replaceState(null, '', cleanUrl);
+    }
+  } catch (_) {}
+})();
+
 const IS_CLOUD = location.hostname.endsWith('.github.io') || new URLSearchParams(location.search).get('cloud') === '1';
 const CLOUD_DATA_REPO = 'xc44564868-code/news-one-stop-lab';
 const CLOUD_BRANCH = 'main';
 const GH_SHA_CACHE = {};
 
 function getCloudToken() {
-  return (localStorage.getItem('onestop_lab_gh_token') || localStorage.getItem('onestop_gh_token') || '').trim();
+  return (localStorage.getItem('onestop_lab_gh_token') || localStorage.getItem('onestop_gh_token') || localStorage.getItem('radar_gh_token') || '').trim();
 }
 function setCloudToken(tok) {
   const clean = (tok || '').trim();
@@ -561,6 +584,7 @@ function setCloudToken(tok) {
   else localStorage.removeItem('onestop_lab_gh_token');
 }
 
+let LOCAL_PROBE_INFLIGHT = false;
 function showCloudBanner(errText = '') {
   const el = document.getElementById('cloudBanner');
   if (!el) return;
@@ -568,6 +592,28 @@ function showCloudBanner(errText = '') {
   document.getElementById('cloudBannerErr').textContent = errText || '';
   const inp = document.getElementById('cloudTokenInline');
   if (inp && !inp.value) inp.value = getCloudToken();
+  if (IS_CLOUD && !document.getElementById('localStudioJumpBtn') && !LOCAL_PROBE_INFLIGHT) {
+    LOCAL_PROBE_INFLIGHT = true;
+    try {
+      fetch('http://127.0.0.1:8788/api/quota', { signal: AbortSignal.timeout(1500) })
+        .then(r => {
+          if (!r.ok || document.getElementById('localStudioJumpBtn')) return;
+          const wrap = document.createElement('div');
+          wrap.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;';
+          const btn = document.createElement('a');
+          btn.id = 'localStudioJumpBtn';
+          btn.href = 'http://127.0.0.1:8788';
+          btn.textContent = '⚡ 检测到本机工作台在线，点此免 Token 秒进本机极速版';
+          btn.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;padding:8px 14px;border-radius:8px;background:#16a34a;color:#fff;font-weight:700;font-size:13.5px;text-decoration:none;box-shadow:0 2px 6px rgba(22,163,74,0.28);';
+          wrap.appendChild(btn);
+          el.appendChild(wrap);
+        })
+        .catch(() => {})
+        .finally(() => { LOCAL_PROBE_INFLIGHT = false; });
+    } catch (_) {
+      LOCAL_PROBE_INFLIGHT = false;
+    }
+  }
 }
 function hideCloudBanner() {
   const el = document.getElementById('cloudBanner');
@@ -1354,9 +1400,22 @@ async function init() {
       DRAFT_DATES = draftDatesRes.dates || [];
     }
     populateDateSelect();
-    if (TOPIC_DAYS.length) {
-      await loadDay(TOPIC_DAYS[0]);
-      pollWriterStatus(TOPIC_DAYS[0]);
+    const sel = document.getElementById('daySelect');
+    const targetDay = (INITIAL_URL_DATE && TOPIC_DAYS.includes(INITIAL_URL_DATE)) ? INITIAL_URL_DATE : (TOPIC_DAYS[0] || '');
+    if (targetDay) {
+      sel.value = targetDay;
+      if (INITIAL_URL_TAB !== 'drafts') {
+        await loadDay(targetDay);
+        pollWriterStatus(targetDay);
+      }
+    }
+    if (INITIAL_URL_TAB === 'drafts') {
+      INITIAL_URL_TAB = '';
+      await switchTab('drafts');
+      if (INITIAL_URL_DATE && Array.from(sel.options).some(o => o.value === INITIAL_URL_DATE) && sel.value !== INITIAL_URL_DATE) {
+        sel.value = INITIAL_URL_DATE;
+        await onDateChange();
+      }
     }
   } catch (e) {
     setSaveState('连接失败');
@@ -1370,6 +1429,7 @@ function populateDateSelect() {
   const prev = sel.value;
   sel.innerHTML = list.map(d => `<option value="${d}">${d}</option>`).join('');
   if (list.includes(prev)) sel.value = prev;
+  else if (INITIAL_URL_DATE && list.includes(INITIAL_URL_DATE)) sel.value = INITIAL_URL_DATE;
 }
 
 async function switchTab(tab) {
