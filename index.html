@@ -1,27 +1,100 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>news-one-stop-lab · 双模选题定题 & 5倍速改稿工作台</title>
 <style>
-  :root {
-    --bg: #f4f6f9;
-    --card: #ffffff;
-    --text: #141923;
-    --muted: #647084;
-    --border: #e2e7f0;
-    --primary: #1d4ed8;
-    --primary-bg: #eff6ff;
-    --danger: #dc2626;
-    --danger-bg: #fef2f2;
-    --ok: #15803d;
-    --ok-bg: #f0fdf4;
-    --warn: #b45309;
-    --warn-bg: #fffbeb;
-    --star: #d97706;
+  :root,
+  [data-theme="dark"] {
+    --bg: #12151b;
+    --surface: #161a22;
+    --card: #1a1f27;
+    --card-elev: #212834;
+    --border: #2b3442;
+    --border-hover: #425066;
+    --text: #d4dce6;
+    --text-strong: #e3e9f0;
+    --muted: #8793a5;
+    --primary: #5b89e8;
+    --primary-hover: #4a78d8;
+    --primary-bg: rgba(91, 137, 232, 0.16);
+    --primary-text: #93b4f5;
+    --ok: #3ea374;
+    --ok-bg: rgba(62, 163, 116, 0.16);
+    --ok-text: #6fd3a3;
+    --warn: #d4954a;
+    --warn-bg: rgba(212, 149, 74, 0.15);
+    --warn-text: #e6b475;
+    --danger: #d96c75;
+    --danger-bg: rgba(217, 108, 117, 0.16);
+    --danger-text: #eb939a;
+    --star: #d4954a;
+    --purple-bg: rgba(155, 126, 230, 0.17);
+    --purple-text: #bfa8f5;
+    --info-bg: rgba(74, 163, 216, 0.16);
+    --info-text: #88c9f0;
+    --topbar-bg: rgba(22, 26, 34, 0.94);
+    --bottombar-bg: rgba(22, 26, 34, 0.96);
+    --input-bg: #141820;
+    --picked-bg: rgba(62, 163, 116, 0.08);
+    --skipped-bg: #151920;
+    --skip-btn-on: #3b4658;
+    --sent-hover: rgba(212, 149, 74, 0.22);
+    --sent-struck-bg: rgba(217, 108, 117, 0.20);
+    --sent-struck-text: #e28d94;
+    --btn-fg-on: #f1f5fa;
+    --modal-mask: rgba(6, 9, 14, 0.72);
+    --toast-bg: #273040;
+    --toast-fg: #e8eef5;
     --radius: 12px;
-    --shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    --shadow: 0 2px 10px rgba(0, 0, 0, 0.26);
+    color-scheme: dark;
+  }
+  [data-theme="light"] {
+    --bg: #f4f6f9;
+    --surface: #edf1f7;
+    --card: #fafbfd;
+    --card-elev: #f1f5f9;
+    --border: #dde3ee;
+    --border-hover: #94a3b8;
+    --text: #1e293b;
+    --text-strong: #0f172a;
+    --muted: #5c6a7e;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-bg: rgba(37, 99, 235, 0.10);
+    --primary-text: #1d4ed8;
+    --ok: #15803d;
+    --ok-bg: rgba(21, 128, 61, 0.10);
+    --ok-text: #166534;
+    --warn: #b45309;
+    --warn-bg: rgba(180, 83, 9, 0.11);
+    --warn-text: #92400e;
+    --danger: #dc2626;
+    --danger-bg: rgba(220, 38, 38, 0.10);
+    --danger-text: #991b1b;
+    --star: #d97706;
+    --purple-bg: rgba(109, 40, 217, 0.10);
+    --purple-text: #5b21b6;
+    --info-bg: rgba(2, 132, 199, 0.10);
+    --info-text: #075985;
+    --topbar-bg: rgba(250, 251, 253, 0.95);
+    --bottombar-bg: rgba(250, 251, 253, 0.96);
+    --input-bg: #fcfdff;
+    --picked-bg: rgba(21, 128, 61, 0.05);
+    --skipped-bg: #eef2f7;
+    --skip-btn-on: #475569;
+    --sent-hover: rgba(217, 119, 6, 0.16);
+    --sent-struck-bg: rgba(220, 38, 38, 0.12);
+    --sent-struck-text: #991b1b;
+    --btn-fg-on: #f8fafc;
+    --modal-mask: rgba(15, 23, 42, 0.48);
+    --toast-bg: #1e293b;
+    --toast-fg: #f1f5f9;
+    --radius: 12px;
+    --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    color-scheme: light;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { overflow-x: hidden; max-width: 100%; }
@@ -33,46 +106,52 @@
     line-height: 1.55;
     padding-bottom: 84px;
   }
-  button, input, select, textarea { font-family: inherit; }
-  button {
-    cursor: pointer; border: 1px solid var(--border); background: #fff; color: var(--text);
-    border-radius: 8px; padding: 6px 12px; font-size: 13px; transition: all .14s;
+  a { color: var(--primary-text); }
+  code {
+    background: var(--card-elev); color: var(--text-strong);
+    padding: 1px 5px; border-radius: 4px; font-size: 0.92em;
   }
-  button:hover:not(:disabled) { border-color: #94a3b8; }
+  button, input, select, textarea { font-family: inherit; color: var(--text); }
+  input, select, textarea { background: var(--input-bg); border-color: var(--border); }
+  button {
+    cursor: pointer; border: 1px solid var(--border); background: var(--card-elev); color: var(--text);
+    border-radius: 8px; padding: 6px 12px; font-size: 13px; transition: border-color .12s, background .12s, transform .08s;
+  }
+  button:hover:not(:disabled) { border-color: var(--border-hover); }
   button:active:not(:disabled) { transform: scale(0.98); }
-  button:disabled { opacity: 0.45; cursor: not-allowed; }
-  button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-  button.primary:hover:not(:disabled) { background: #1e40af; border-color: #1e40af; }
-  button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
-  button.ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+  button.primary { background: var(--primary); color: var(--btn-fg-on); border-color: var(--primary); }
+  button.primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+  button.danger { background: var(--danger); color: var(--btn-fg-on); border-color: var(--danger); }
+  button.ok { background: var(--ok); color: var(--btn-fg-on); border-color: var(--ok); }
   button.ghost { background: transparent; border-color: transparent; color: var(--muted); }
   button.pill { border-radius: 999px; padding: 5px 11px; font-size: 12px; }
-  button.pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  button.pill.active { background: var(--primary); color: var(--btn-fg-on); border-color: var(--primary); }
 
   /* Topbar */
   .topbar {
     position: sticky; top: 0; z-index: 45;
-    background: rgba(255,255,255,0.96); backdrop-filter: blur(8px);
+    background: var(--topbar-bg); backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border);
     padding: 8px 12px;
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between;
   }
-  .brand { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 6px; }
-  .brand .ver { font-size: 11px; background: var(--primary-bg); color: var(--primary); padding: 1px 6px; border-radius: 999px; font-weight: 700; }
+  .brand { font-weight: 800; font-size: 15px; color: var(--text-strong); display: flex; align-items: center; gap: 6px; }
+  .brand .ver { font-size: 11px; background: var(--primary-bg); color: var(--primary-text); padding: 1px 6px; border-radius: 999px; font-weight: 700; }
   .mode-badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; font-weight: 700; }
-  .mode-badge.cloud { background: #ede9fe; color: #5b21b6; }
-  .mode-badge.local { background: #dcfce7; color: #166534; }
+  .mode-badge.cloud { background: var(--purple-bg); color: var(--purple-text); }
+  .mode-badge.local { background: var(--ok-bg); color: var(--ok-text); }
   .quota-pill {
     font-size: 11.5px; padding: 3px 9px; border-radius: 999px; font-weight: 700;
-    background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; white-space: nowrap;
+    background: var(--ok-bg); color: var(--ok-text); border: 1px solid var(--ok); white-space: nowrap;
   }
-  .quota-pill.warn { background: #fffbeb; color: #92400e; border-color: #fde68a; }
-  .quota-pill.danger { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+  .quota-pill.warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn); }
+  .quota-pill.danger { background: var(--danger-bg); color: var(--danger-text); border-color: var(--danger); }
 
-  .tabs { display: flex; gap: 6px; background: #edf1f7; padding: 3px; border-radius: 10px; }
+  .tabs { display: flex; gap: 6px; background: var(--surface); padding: 3px; border-radius: 10px; border: 1px solid var(--border); }
   .tab-btn { border: none; background: transparent; padding: 6px 12px; border-radius: 8px; font-weight: 600; font-size: 13px; color: var(--muted); }
-  .tab-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
-  .date-sel { padding: 5px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; background: #fff; font-weight: 600; }
+  .tab-btn.active { background: var(--card-elev); color: var(--primary-text); box-shadow: 0 1px 4px rgba(0,0,0,0.18); }
+  .date-sel { padding: 5px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; background: var(--card-elev); color: var(--text-strong); font-weight: 600; }
 
   .container { max-width: 1080px; margin: 0 auto; padding: 12px; }
   .container.wide-drafts { max-width: 1480px; }
@@ -80,21 +159,21 @@
   /* Cloud Token Banner & Live Writer Progress Banner */
   .cloud-banner {
     max-width: 1080px; margin: 10px auto 0; padding: 12px 14px;
-    background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: var(--radius);
-    display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow);
+    background: var(--warn-bg); border: 1.5px solid var(--warn); border-radius: var(--radius);
+    display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow); color: var(--text);
   }
   .writer-banner {
     max-width: 1440px; margin: 8px auto 0; padding: 10px 14px;
-    background: #eff6ff; border: 1.5px solid #3b82f6; border-radius: var(--radius);
-    font-size: 13px; box-shadow: var(--shadow);
+    background: var(--primary-bg); border: 1.5px solid var(--primary); border-radius: var(--radius);
+    font-size: 13px; box-shadow: var(--shadow); color: var(--text-strong);
   }
-  .writer-banner.done { background: #f0fdf4; border-color: #22c55e; }
-  .writer-banner.quota { background: #fef2f2; border-color: #ef4444; }
+  .writer-banner.done { background: var(--ok-bg); border-color: var(--ok); }
+  .writer-banner.quota { background: var(--danger-bg); border-color: var(--danger); }
   .writer-steps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-  .w-chip { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #fff; border: 1px solid var(--border); }
-  .w-chip.active { border-color: var(--primary); background: #dbeafe; color: #1e40af; font-weight: 700; }
-  .w-chip.done { border-color: #86efac; background: #dcfce7; color: #166534; }
-  .w-chip.fail { border-color: #fecaca; background: #fee2e2; color: #991b1b; }
+  .w-chip { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: var(--card); color: var(--text); border: 1px solid var(--border); }
+  .w-chip.active { border-color: var(--primary); background: var(--primary-bg); color: var(--primary-text); font-weight: 700; }
+  .w-chip.done { border-color: var(--ok); background: var(--ok-bg); color: var(--ok-text); }
+  .w-chip.fail { border-color: var(--danger); background: var(--danger-bg); color: var(--danger-text); }
 
   /* Toolbar */
   .toolbar {
@@ -107,71 +186,92 @@
   /* Topic Card */
   .topic-card {
     background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 14px; margin-bottom: 10px; box-shadow: var(--shadow); transition: opacity .2s, border-color .2s;
+    padding: 14px; margin-bottom: 10px; box-shadow: var(--shadow); transition: opacity .14s, border-color .14s, background .14s;
   }
-  .topic-card.picked { border-color: #22c55e; border-width: 1.5px; background: #fcfffd; }
-  .topic-card.must { border-color: #f59e0b; box-shadow: 0 0 0 2px rgba(245,158,11,0.14); }
-  .topic-card.skipped { opacity: 0.52; padding: 9px 14px; background: #f8fafc; }
+  .topic-card.picked { border-color: var(--ok); border-width: 1.5px; background: var(--picked-bg); }
+  .topic-card.must { border-color: var(--warn); box-shadow: 0 0 0 2px var(--warn-bg); }
+  .topic-card.skipped { opacity: 0.62; padding: 10px 14px; background: var(--skipped-bg); }
   .topic-card.skipped .card-body { display: none; }
 
   .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
   .card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .card-meta strong { color: var(--text-strong); }
   .badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; font-weight: 600; }
-  .badge.prime { background: #fef3c7; color: #92400e; }
-  .badge.auto { background: #ede9fe; color: #5b21b6; }
-  .badge.manual { background: #e0f2fe; color: #075985; }
-  .badge.custom { background: #dcfce7; color: #166534; }
-  .badge.score { background: #f1f5f9; color: #334155; }
+  .badge.prime { background: var(--warn-bg); color: var(--warn-text); }
+  .badge.auto { background: var(--purple-bg); color: var(--purple-text); }
+  .badge.manual { background: var(--info-bg); color: var(--info-text); }
+  .badge.custom { background: var(--ok-bg); color: var(--ok-text); }
+  .badge.score { background: var(--card-elev); color: var(--text); border: 1px solid var(--border); }
+  .badge.zhcnt { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
 
   .card-actions { display: flex; gap: 5px; align-items: center; }
-  .btn-use.on { background: var(--ok); color: #fff; border-color: var(--ok); font-weight: 700; }
-  .btn-skip.on { background: #475569; color: #fff; border-color: #475569; }
-  .btn-star.on { background: var(--star); color: #fff; border-color: var(--star); }
-  .btn-ban { font-size: 11px; padding: 4px 7px; color: var(--danger); border-color: #fecaca; background: #fff5f5; }
+  .btn-use.on { background: var(--ok); color: var(--btn-fg-on); border-color: var(--ok); font-weight: 700; }
+  .btn-skip.on { background: var(--skip-btn-on); color: var(--btn-fg-on); border-color: var(--skip-btn-on); }
+  .btn-star.on { background: var(--star); color: var(--btn-fg-on); border-color: var(--star); }
+  .btn-ban { font-size: 11px; padding: 4px 7px; color: var(--danger-text); border-color: var(--danger); background: var(--danger-bg); }
 
-  .lead-title { font-size: 14px; font-weight: 600; color: #1e293b; margin: 4px 0 6px; }
-  .quote-box {
-    background: #fffbeb; border-left: 3px solid #f59e0b; padding: 6px 10px; border-radius: 6px;
-    font-size: 12.5px; color: #78350f; margin: 6px 0;
+  .lead-title { font-size: 16px; font-weight: 700; color: var(--text-strong); margin: 4px 0 6px; line-height: 1.48; }
+  .thesis-line {
+    font-size: 12px; color: var(--muted); margin: 2px 0 6px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .thesis-box {
-    background: #f0f9ff; border-left: 3px solid #0284c7; padding: 5px 10px; border-radius: 6px;
-    font-size: 12.5px; color: #0c4a6e; margin: 6px 0;
+  .story-drawer {
+    margin: 4px 0 8px; padding: 6px 10px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font-size: 13px;
   }
-  .src-link { font-size: 12px; color: var(--primary); text-decoration: none; word-break: break-all; display: inline-block; margin-bottom: 8px; }
+  .story-drawer summary {
+    cursor: pointer; color: var(--muted); font-size: 12.5px; font-weight: 600;
+    list-style: none; user-select: none;
+  }
+  .story-drawer summary::-webkit-details-marker { display: none; }
+  .story-drawer[open] summary { color: var(--primary-text); margin-bottom: 6px; }
+  .story-text { color: var(--text); line-height: 1.6; margin-bottom: 6px; }
+  .story-sources { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; }
+  .src-link { font-size: 12px; color: var(--primary-text); text-decoration: none; word-break: break-all; display: inline-block; }
+  .src-link:hover { text-decoration: underline; }
+
+  .skip-reason-bar {
+    margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border);
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  }
+  .skip-pill {
+    border-radius: 999px; padding: 4px 10px; font-size: 12px;
+    background: var(--card-elev); color: var(--muted); border: 1px solid var(--border);
+  }
+  .skip-pill.active { background: var(--danger-bg); color: var(--danger-text); border-color: var(--danger); font-weight: 700; }
+  .skip-custom-input {
+    flex: 1; min-width: 130px; max-width: 240px; padding: 4px 9px; font-size: 12px;
+    border: 1px solid var(--border); border-radius: 999px; background: var(--input-bg); color: var(--text); outline: none;
+  }
+  .skip-custom-input:focus { border-color: var(--primary); }
 
   .title-editor-wrap {
-    margin-top: 6px; padding: 10px; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+    margin-top: 6px; padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
   }
   .title-input-row { display: flex; gap: 8px; align-items: center; }
   .title-input {
-    width: 100%; font-size: 16px; font-weight: 700; color: #0f172a;
-    padding: 9px 11px; border: 1.5px solid #cbd5e1; border-radius: 8px; background: #fff; outline: none;
+    width: 100%; font-size: 15.5px; font-weight: 700; color: var(--text-strong);
+    padding: 9px 11px; border: 1.5px solid var(--border); border-radius: 8px; background: var(--input-bg); outline: none;
   }
-  .title-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(29,78,216,0.12); }
-  .title-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; }
-  .lint-ok { color: var(--ok); background: var(--ok-bg); padding: 2px 8px; border-radius: 999px; font-weight: 600; }
-  .lint-err { color: var(--danger); background: var(--danger-bg); padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+  .title-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-bg); }
+  .title-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .lint-ok { color: var(--ok-text); background: var(--ok-bg); padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+  .lint-err { color: var(--danger-text); background: var(--danger-bg); padding: 2px 8px; border-radius: 999px; font-weight: 600; }
   .cand-pills { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
   .cand-btn {
-    text-align: left; padding: 7px 10px; font-size: 13px; background: #fff; border: 1px solid var(--border);
+    text-align: left; padding: 7px 10px; font-size: 13.5px; background: var(--card); color: var(--text); border: 1px solid var(--border);
     border-radius: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
   .cand-btn:hover { border-color: var(--primary); background: var(--primary-bg); }
-  .cand-btn.selected { border-color: var(--primary); background: var(--primary-bg); font-weight: 600; }
+  .cand-btn.selected { border-color: var(--primary); background: var(--primary-bg); color: var(--text-strong); font-weight: 600; }
   .cand-tag { font-size: 11px; color: var(--muted); white-space: nowrap; }
-
-  .backup-toggle {
-    width: 100%; padding: 12px; font-weight: 700; background: #eef2f7; border: 1px dashed #94a3b8;
-    border-radius: 10px; color: #334155; margin: 14px 0 10px;
-  }
 
   .bottom-bar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
-    background: rgba(255,255,255,0.97); backdrop-filter: blur(8px);
+    background: var(--bottombar-bg); backdrop-filter: blur(8px);
     border-top: 1px solid var(--border); padding: 10px 12px;
     display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center;
-    box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+    box-shadow: 0 -2px 12px rgba(0,0,0,0.22);
   }
   .bottom-bar button { padding: 9px 14px; font-size: 13.5px; font-weight: 700; }
 
@@ -217,51 +317,51 @@
   }
   .draft-item {
     padding: 9px 10px; border-radius: 9px; border: 1.5px solid transparent; margin-bottom: 6px; cursor: pointer;
-    background: #f8fafc; transition: all .14s;
+    background: var(--surface); transition: all .14s;
   }
-  .draft-item:hover { background: #f1f5f9; }
+  .draft-item:hover { background: var(--card-elev); }
   .draft-item.active { background: var(--primary-bg); border-color: var(--primary); }
-  .draft-item .dt { font-weight: 700; font-size: 13px; line-height: 1.38; color: #0f172a; }
+  .draft-item .dt { font-weight: 700; font-size: 13px; line-height: 1.38; color: var(--text-strong); }
   .draft-item .dm { font-size: 11.5px; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; align-items: center; gap: 4px; flex-wrap: wrap; }
 
   /* Target Gauge */
   .gauge-box { display: flex; flex-direction: column; gap: 8px; }
-  .gauge-main { font-size: 14px; font-weight: 800; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px; }
+  .gauge-main { font-size: 14px; font-weight: 800; color: var(--text-strong); display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px; }
   .gauge-tiers { display: flex; gap: 6px; flex-wrap: wrap; }
   .tier-btn { flex: 1; min-width: 72px; padding: 5px 6px; font-size: 12px; font-weight: 700; border-radius: 8px; text-align: center; }
-  .tier-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .tier-btn.active { background: var(--primary); color: var(--btn-fg-on); border-color: var(--primary); }
   .gauge-status {
     padding: 7px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; text-align: center;
-    background: #f1f5f9; color: #334155;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
   }
-  .gauge-status.hit { background: #dcfce7; color: #166534; }
-  .gauge-status.over { background: #fee2e2; color: #991b1b; }
-  .gauge-status.under { background: #e0f2fe; color: #075985; }
+  .gauge-status.hit { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok); }
+  .gauge-status.over { background: var(--danger-bg); color: var(--danger-text); border-color: var(--danger); }
+  .gauge-status.under { background: var(--info-bg); color: var(--info-text); border-color: var(--primary); }
 
   .audit-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
-  .audit-pill { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: none; font-weight: 600; text-align: left; }
-  .audit-pill.err { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
-  .audit-pill.warn { background: var(--warn-bg); color: var(--warn); border: 1px solid #fde68a; }
-  .audit-pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .audit-pill { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid transparent; font-weight: 600; text-align: left; }
+  .audit-pill.err { background: var(--danger-bg); color: var(--danger-text); border-color: var(--danger); }
+  .audit-pill.warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn); }
+  .audit-pill.ok { background: var(--ok-bg); color: var(--ok-text); }
 
-  .btn-flash { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; border-color: #d97706; font-weight: 700; }
+  .btn-flash { background: var(--warn); color: var(--btn-fg-on); border-color: var(--warn); font-weight: 700; }
   .flash-panel {
-    background: #fff; border: 1.5px solid #f59e0b; border-radius: var(--radius);
-    padding: 12px; margin-bottom: 10px; box-shadow: var(--shadow);
+    background: var(--card); border: 1.5px solid var(--warn); border-radius: var(--radius);
+    padding: 12px; margin-bottom: 10px; box-shadow: var(--shadow); color: var(--text);
   }
-  .flash-panel.ok { border-color: #22c55e; background: #f0fdf4; }
-  .flash-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 13px; }
+  .flash-panel.ok { border-color: var(--ok); background: var(--ok-bg); }
+  .flash-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 13px; color: var(--text-strong); }
   .flash-item {
     display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px;
-    padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 6px; font-size: 12.5px; background: #fafafa;
+    padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 6px; font-size: 12.5px; background: var(--surface);
   }
-  .flash-item.error { border-color: #fecaca; background: #fff5f5; }
-  .flash-item.warn { border-color: #fde68a; background: #fffbeb; }
-  .flash-item.info { border-color: #bae6fd; background: #f0f9ff; }
+  .flash-item.error { border-color: var(--danger); background: var(--danger-bg); }
+  .flash-item.warn { border-color: var(--warn); background: var(--warn-bg); }
+  .flash-item.info { border-color: var(--primary); background: var(--info-bg); }
   .flash-item-actions { display: flex; gap: 5px; flex-wrap: wrap; }
 
   .slot-bar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 12px; }
-  .slot-input { width: 58px; padding: 4px 7px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; font-weight: 700; }
+  .slot-input { width: 58px; padding: 4px 7px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; font-weight: 700; background: var(--input-bg); color: var(--text-strong); }
 
   /* Center Reading / Click-to-Strike Canvas */
   .center-toolbar {
@@ -270,7 +370,7 @@
   }
   .section-block { margin-bottom: 16px; }
   .section-label {
-    font-size: 12.5px; font-weight: 800; color: var(--primary); margin: 8px 0 8px;
+    font-size: 12.5px; font-weight: 800; color: var(--primary-text); margin: 8px 0 8px;
     padding-left: 8px; border-left: 3.5px solid var(--primary);
     display: flex; justify-content: space-between; align-items: center;
   }
@@ -278,13 +378,13 @@
     background: var(--card); border: 1.5px solid var(--border); border-radius: 12px;
     padding: 12px 15px; margin-bottom: 10px; box-shadow: var(--shadow); transition: border-color .15s, box-shadow .15s, opacity .15s;
   }
-  .para-card.kbd-focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.14); }
-  .para-card.deleted { opacity: 0.48; background: #f1f5f9; border-style: dashed; }
-  .para-card.deleted .para-body { max-height: 28px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: line-through; color: #64748b; }
-  .para-card.flash { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(220,38,38,0.25); }
+  .para-card.kbd-focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-bg); }
+  .para-card.deleted { opacity: 0.52; background: var(--skipped-bg); border-style: dashed; }
+  .para-card.deleted .para-body { max-height: 28px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: line-through; color: var(--muted); }
+  .para-card.flash { border-color: var(--danger); box-shadow: 0 0 0 3px var(--danger-bg); }
   .para-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
   .para-sentences {
-    font-size: 17.5px; line-height: 1.82; color: #0f172a;
+    font-size: 17.5px; line-height: 1.82; color: var(--text-strong);
     user-select: none; -webkit-user-select: none;
   }
   @media (max-width: 768px) {
@@ -298,65 +398,70 @@
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
   }
-  .sent-span:hover { background: #fef3c7; }
-  .sent-span.kbd-sent { outline: 2px solid #2563eb; background: #dbeafe; }
+  .sent-span:hover { background: var(--sent-hover); }
+  .sent-span.kbd-sent { outline: 2px solid var(--primary); background: var(--primary-bg); }
   .sent-span.struck {
     text-decoration: line-through;
     text-decoration-thickness: 2px;
-    text-decoration-color: #dc2626;
-    background: #fee2e2;
-    color: #991b1b;
-    opacity: 0.68;
+    text-decoration-color: var(--danger);
+    background: var(--sent-struck-bg);
+    color: var(--sent-struck-text);
+    opacity: 0.78;
   }
-  .sent-span.struck:hover { opacity: 0.9; background: #fecaca; }
+  .sent-span.struck:hover { opacity: 0.95; }
   .para-ta {
     width: 100%; font-size: 16.5px; line-height: 1.8; padding: 10px; border: 2px solid var(--primary);
-    border-radius: 8px; resize: vertical; min-height: 104px; outline: none; background: #fff;
+    border-radius: 8px; resize: vertical; min-height: 104px; outline: none; background: var(--input-bg); color: var(--text-strong);
   }
   .para-ta-bar { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--muted); align-items: center; }
 
   .fulltext-editor {
     width: 100%; min-height: 540px; padding: 16px; font-size: 16.5px; line-height: 1.82;
-    border: 1px solid var(--border); border-radius: var(--radius); background: #fff; outline: none;
+    border: 1px solid var(--border); border-radius: var(--radius); background: var(--input-bg); color: var(--text-strong); outline: none;
   }
 
   /* Mobile One-Hand Bottom Thumb Bar */
   .mobile-thumb-bar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 46;
-    background: rgba(255,255,255,0.98); backdrop-filter: blur(8px);
+    background: var(--bottombar-bg); backdrop-filter: blur(8px);
     border-top: 1px solid var(--border);
     padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
     display: grid; grid-template-columns: auto 1fr auto auto; gap: 6px; align-items: center;
-    box-shadow: 0 -2px 12px rgba(0,0,0,0.08);
+    box-shadow: 0 -2px 12px rgba(0,0,0,0.25);
   }
   .mobile-thumb-bar button { min-height: 42px; padding: 6px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
   .thumb-stat {
     text-align: center; font-size: 12px; font-weight: 800; padding: 6px 6px;
-    border-radius: 8px; background: #f1f5f9; color: #0f172a; line-height: 1.25;
+    border-radius: 8px; background: var(--card-elev); color: var(--text-strong); line-height: 1.25;
   }
-  .thumb-stat.hit { background: #dcfce7; color: #166534; }
-  .thumb-stat.over { background: #fee2e2; color: #991b1b; }
+  .thumb-stat.hit { background: var(--ok-bg); color: var(--ok-text); }
+  .thumb-stat.over { background: var(--danger-bg); color: var(--danger-text); }
 
   .kbd-help { font-size: 11.5px; color: var(--muted); line-height: 1.6; border-top: 1px dashed var(--border); padding-top: 8px; margin-top: 8px; }
-  .kbd-help kbd { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 4px; padding: 0 4px; font-size: 11px; font-family: monospace; color: #334155; }
+  .kbd-help kbd { background: var(--card-elev); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; font-size: 11px; font-family: monospace; color: var(--text); }
 
   /* Modal & Toast */
   .modal-mask {
-    position: fixed; inset: 0; z-index: 60; background: rgba(15,23,42,0.48);
+    position: fixed; inset: 0; z-index: 60; background: var(--modal-mask);
     display: none; align-items: center; justify-content: center; padding: 14px;
   }
   .modal-mask.show { display: flex; }
   .modal-box {
-    background: #fff; border-radius: 14px; max-width: 720px; width: 100%; max-height: 86vh;
-    overflow: auto; padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 14px; max-width: 720px; width: 100%; max-height: 86vh;
+    overflow: auto; padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.45);
   }
-  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-  .diff-del { background: #fee2e2; color: #991b1b; text-decoration: line-through; padding: 0 2px; border-radius: 3px; }
-  .diff-add { background: #dcfce7; color: #166534; padding: 0 2px; border-radius: 3px; }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; color: var(--text-strong); }
+  .diff-del { background: var(--danger-bg); color: var(--danger-text); text-decoration: line-through; padding: 0 3px; border-radius: 3px; }
+  .diff-add { background: var(--ok-bg); color: var(--ok-text); padding: 0 3px; border-radius: 3px; }
+  .diff-row { margin-bottom: 8px; padding: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; font-size: 13px; }
+  .diff-row.del { background: var(--danger-bg); border-color: var(--danger); }
+  .export-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
   .toast {
     position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 80;
-    background: #0f172a; color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
-    display: none; box-shadow: 0 6px 20px rgba(0,0,0,0.2); max-width: 90vw; text-align: center;
+    background: var(--toast-bg); color: var(--toast-fg); border: 1px solid var(--border);
+    padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    display: none; box-shadow: 0 6px 20px rgba(0,0,0,0.32); max-width: 90vw; text-align: center;
   }
   .hidden { display: none !important; }
 </style>
@@ -365,7 +470,7 @@
 
 <div class="topbar">
   <div class="brand">
-    📰 news-one-stop-lab <span class="ver">V4</span>
+    📰 news-one-stop-lab <span class="ver">V5</span>
     <span id="modeBadge" class="mode-badge local">本地</span>
     <span id="quotaPill" class="quota-pill hidden">额度加载中</span>
   </div>
@@ -374,6 +479,7 @@
     <button class="tab-btn" id="tabBtn2" onclick="switchTab('drafts')">⚡ 5倍速改稿台</button>
   </div>
   <div style="display:flex;align-items:center;gap:6px;">
+    <button id="themeToggleBtn" class="pill" onclick="toggleTheme()" title="切换护眼深色 / 浅色模式">🌙 护眼</button>
     <select id="daySelect" class="date-sel" onchange="onDateChange()"></select>
     <button id="cloudCfgBtn" class="pill hidden" onclick="openCloudConfigModal()">⚙ 云端</button>
     <span id="saveState" style="font-size:12px;color:var(--muted);white-space:nowrap;">已就绪</span>
@@ -383,10 +489,10 @@
 <!-- Cloud Token Setup Banner (shown only on github.io when missing/403/404) -->
 <div id="cloudBanner" class="cloud-banner hidden">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-    <strong style="font-size:14px;color:#92400e;">⚙ 连接新私有库 xc44564868-code/news-one-stop-lab</strong>
-    <span id="cloudBannerErr" style="font-size:12px;color:#dc2626;font-weight:600;"></span>
+    <strong style="font-size:14px;color:var(--warn-text);">⚙ 连接新私有库 xc44564868-code/news-one-stop-lab</strong>
+    <span id="cloudBannerErr" style="font-size:12px;color:var(--danger-text);font-weight:600;"></span>
   </div>
-  <div style="font-size:12.5px;color:#78350f;">
+  <div style="font-size:12.5px;color:var(--text);">
     页面已自动锁定独立私有库 <code>xc44564868-code/news-one-stop-lab</code>（绝不干扰旧 <code>news-one-stop</code>）。若您此前配置的是单仓精细权限 Token，只需在 GitHub Token 设置里补勾 <code>news-one-stop-lab</code> 的 <strong>Contents: Read and write</strong> 即可，或在此粘贴新 Token：
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -403,10 +509,10 @@
   <div class="toolbar">
     <div class="toolbar-group">
       <button class="primary" onclick="quickPickRecommended()">⚡ 一键预勾今日精选</button>
-      <button class="pill active" data-filter="all" onclick="setTopicFilter('all', this)">全部</button>
-      <button class="pill" data-filter="picked" onclick="setTopicFilter('picked', this)">仅看已选</button>
-      <button class="pill" data-filter="manual" onclick="setTopicFilter('manual', this)">手动池</button>
-      <button class="pill" data-filter="auto" onclick="setTopicFilter('auto', this)">自动池</button>
+      <button class="pill active" id="fltManual" data-filter="manual" onclick="setTopicFilter('manual', this)">手动池 (0)</button>
+      <button class="pill" id="fltAuto" data-filter="auto" onclick="setTopicFilter('auto', this)">自动池 (0)</button>
+      <button class="pill" id="fltPicked" data-filter="picked" onclick="setTopicFilter('picked', this)">已采用 (0)</button>
+      <button class="pill" id="fltAll" data-filter="all" onclick="setTopicFilter('all', this)">全部 (0)</button>
     </div>
     <div class="toolbar-group">
       <button onclick="openParseUrlModal()">+ 粘微信/外媒链接</button>
@@ -415,8 +521,6 @@
   </div>
 
   <div id="primeList"></div>
-  <button id="backupToggleBtn" class="backup-toggle hidden" onclick="toggleBackups()"></button>
-  <div id="backupList" class="hidden"></div>
 
   <div class="bottom-bar" id="topicBottomBar">
     <button class="danger" onclick="openExportModal()">📋 导出甲方纯净 .md / .docx</button>
@@ -484,7 +588,7 @@
       </div>
 
       <div class="panel-card">
-        <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:#334155;">稿号与固定署名</div>
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:var(--text-strong);">稿号与固定署名</div>
         <div class="slot-bar">
           <input id="slotNoInput" class="slot-input" placeholder="稿号" oninput="onSlotChange()" />
           <button class="pill" onclick="quickSlot('41')">41</button>
@@ -604,7 +708,7 @@ function showCloudBanner(errText = '') {
           btn.id = 'localStudioJumpBtn';
           btn.href = 'http://127.0.0.1:8788';
           btn.textContent = '⚡ 检测到本机工作台在线，点此免 Token 秒进本机极速版';
-          btn.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;padding:8px 14px;border-radius:8px;background:#16a34a;color:#fff;font-weight:700;font-size:13.5px;text-decoration:none;box-shadow:0 2px 6px rgba(22,163,74,0.28);';
+          btn.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;padding:8px 14px;border-radius:8px;background:var(--ok);color:var(--btn-fg-on);font-weight:700;font-size:13.5px;text-decoration:none;box-shadow:var(--shadow);';
           wrap.appendChild(btn);
           el.appendChild(wrap);
         })
@@ -630,7 +734,7 @@ async function saveCloudTokenFromBanner() {
 function openCloudConfigModal() {
   showModal(`
     <div class="modal-head"><strong>⚙ 云端私有库连接设置</strong><button onclick="closeModal()">关闭</button></div>
-    <div style="font-size:13px;color:#334155;margin-bottom:10px;">
+    <div style="font-size:13px;color:var(--text);margin-bottom:10px;">
       目标私有仓已锁定：<code>${CLOUD_DATA_REPO}</code>（绝不修改旧 <code>news-one-stop</code> 仓）。<br/>
       若旧 Token 为单仓精细权限，请补勾 <code>news-one-stop-lab</code> 的 <strong>Contents: Read and write</strong>。
     </div>
@@ -757,14 +861,37 @@ let REDLINES = {
   geo_normalize: {'尖阁诸岛': '钓鱼岛', '尖阁列岛': '钓鱼岛', '南中国海': '南海', '西菲律宾海': '南海', '斯卡伯勒浅滩': '黄岩岛', '第二托马斯礁': '仁爱礁'},
   ai_greasy_tails: ['彻底', '傻眼', '看懵', '慌了', '干瞪眼', '坐不住', '泡汤', '画大饼', '急眼'],
   banned_bureaucratic_tails: ['迎窗口', '迎转机', '提前洗牌'],
-  banned_bureaucratic_debris: ['领到问卷', '发放问卷', '官方问卷', '初步调查', '修正案', '初裁', '无效票', '弃权票', 'H200', 'B200', 'H100', 'GB200', '皇冠明珠', '对此一无所知'],
+  banned_bureaucratic_debris: ['领到问卷', '发放问卷', '官方问卷', '初步调查', '修正案', '初裁', '无效票', '弃权票', 'H200', 'B200', 'H100', 'GB200', '皇冠明珠', '对此一无所知', '反倾销税', '专门规章', '减席案'],
+  banned_braggadocio_tails: ['再无安全区', '防线一夜作废', '防空网作废', '全球亮剑', '正面硬刚', '强势反击', '严词驳斥', '已采取行动', '看清惊人事实', '捅马蜂窝', '遮羞布撕碎', '铁腕失灵', '暗战上演'],
+  banned_braggadocio_regex: ['直戳.{0,6}软肋', '释放.{0,6}信号', '道出.{0,6}(?:真相|信号)', '鹰击-?\\d+', '攻击-?\\d+', '[，,]一点高兴不起来$'],
   fake_four_char_openers: ['核牌上桌', '民意倒戈', '黑幕炸了', '失态了', '风向变了', '轮到欧盟了', '卡不住了', '变天了', '警报拉响', '大戏开场'],
 };
 let TOPIC_DAYS = [];
 let DRAFT_DATES = [];
 let DAY_DOC = null;
-let TOPIC_FILTER = 'all';
-let SHOW_BACKUPS = false;
+let TOPIC_FILTER = 'manual';
+const SKIP_REASON_PRESETS = ['缺涉华/无大局', '嘴炮/参数太干', '撞题/旧闻', '额度满挤出', '敏感'];
+let PENDING_PATCHES = {};
+let PENDING_NEW_ITEMS = [];
+let LOCAL_DAY_SAVE_TIMER = null;
+let SAVE_INFLIGHT = false;
+
+function applyTheme(theme) {
+  const t = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+  try { localStorage.setItem('lab_theme', t); } catch (_) {}
+  const btn = document.getElementById('themeToggleBtn');
+  if (btn) btn.textContent = t === 'dark' ? '🌙 护眼' : '☀️ 浅色';
+}
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+}
+(function initThemeEarly() {
+  let saved = 'dark';
+  try { saved = localStorage.getItem('lab_theme') || 'dark'; } catch (_) {}
+  applyTheme(saved);
+})();
 
 let DRAFTS = [];
 let CUR_DRAFT = null;
@@ -869,6 +996,13 @@ function checkTitleRedlines(text) {
   for (const w of (REDLINES.ai_greasy_tails || [])) if (t.includes(w)) { errs.push(`油腻:${w}`); break; }
   for (const w of (REDLINES.banned_bureaucratic_tails || [])) if (t.includes(w)) { errs.push(`公文:${w}`); break; }
   for (const w of (REDLINES.banned_bureaucratic_debris || [])) if (t.includes(w)) { errs.push(`伪细节:${w}`); break; }
+  for (const w of (REDLINES.banned_braggadocio_tails || [])) if (t.includes(w)) { errs.push(`假口号:${w}`); break; }
+  for (const pat of (REDLINES.banned_braggadocio_regex || [])) {
+    try {
+      const m = new RegExp(pat).exec(t);
+      if (m) { errs.push(`V5禁:${m[0]}`); break; }
+    } catch (_) {}
+  }
   if (t.endsWith('？') || t.endsWith('?')) errs.push('禁问号尾');
   const firstClause = t.split(/[，,：:！？!?；;]/)[0] || '';
   for (const fo of (REDLINES.fake_four_char_openers || [])) if (firstClause === fo) { errs.push(`假四字头:${fo}`); break; }
@@ -1482,11 +1616,31 @@ function getPrimaryUrl(it) {
   return '';
 }
 
+function updateTopicToolbarStats() {
+  if (!DAY_DOC) return;
+  const items = DAY_DOC.items || [];
+  let manualCnt = 0, autoCnt = 0, pickedCnt = 0;
+  for (const it of items) {
+    if ((it.pool || 'manual').toLowerCase() === 'auto') autoCnt++;
+    else manualCnt++;
+    if (it.pick === 'use') pickedCnt++;
+  }
+  const elStats = document.getElementById('topicStats');
+  if (elStats) elStats.textContent = `已采用 ${pickedCnt} / 共 ${items.length} 条`;
+  const mBtn = document.getElementById('fltManual');
+  const aBtn = document.getElementById('fltAuto');
+  const pBtn = document.getElementById('fltPicked');
+  const allBtn = document.getElementById('fltAll');
+  if (mBtn) mBtn.textContent = `手动池 (${manualCnt})`;
+  if (aBtn) aBtn.textContent = `自动池 (${autoCnt})`;
+  if (pBtn) pBtn.textContent = `已采用 (${pickedCnt})`;
+  if (allBtn) allBtn.textContent = `全部 (${items.length})`;
+}
+
 function renderTopics() {
   if (!DAY_DOC) return;
   const items = DAY_DOC.items || [];
-  const pickedCnt = items.filter(x => x.pick === 'use').length;
-  document.getElementById('topicStats').textContent = `已采用 ${pickedCnt} / 共 ${items.length} 条`;
+  updateTopicToolbarStats();
 
   const matchFilter = it => {
     const pool = (it.pool || 'manual').toLowerCase();
@@ -1495,34 +1649,19 @@ function renderTopics() {
     if (TOPIC_FILTER === 'auto') return pool === 'auto';
     return true;
   };
-  const filtered = items.filter(matchFilter);
-  const hasRecFlag = items.some(x => x.recommended === false);
-  const primes = [], backups = [];
-  for (const it of filtered) {
-    const isRec = hasRecFlag ? (it.recommended !== false || it.pick === 'use' || it.custom) : true;
-    if (isRec) primes.push(it);
-    else backups.push(it);
-  }
-  const sortCards = arr => arr.sort((a, b) => {
-    const sa = a.pick === 'skip' ? 1 : 0, sb = b.pick === 'skip' ? 1 : 0;
-    return sa !== sb ? sa - sb : (a.order || 0) - (b.order || 0);
-  });
-  sortCards(primes); sortCards(backups);
-
-  document.getElementById('primeList').innerHTML = primes.map(renderTopicCard).join('') || '<div style="text-align:center;color:var(--muted);padding:32px;">当前筛选无条目</div>';
-  const bkBtn = document.getElementById('backupToggleBtn');
-  const bkBox = document.getElementById('backupList');
-  if (backups.length) {
-    bkBtn.classList.remove('hidden');
-    bkBtn.textContent = SHOW_BACKUPS ? `▲ 收起替补席（${backups.length} 条）` : `▼ 展开替补席 / 次优题（${backups.length} 条）`;
-    bkBox.classList.toggle('hidden', !SHOW_BACKUPS);
-    bkBox.innerHTML = SHOW_BACKUPS ? backups.map(renderTopicCard).join('') : '';
-  } else {
-    bkBtn.classList.add('hidden'); bkBox.classList.add('hidden');
-  }
+  // 按原始 #order 顺序全量直展（不藏替补席、点不要绝不重排跳位）
+  const filtered = items.filter(matchFilter).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+  document.getElementById('primeList').innerHTML = filtered.map(renderTopicCard).join('') || '<div style="text-align:center;color:var(--muted);padding:32px;">当前筛选无条目</div>';
 }
 
-function toggleBackups() { SHOW_BACKUPS = !SHOW_BACKUPS; renderTopics(); }
+function getDomainLabel(url, fallback) {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, '');
+    return fallback ? `${fallback} (${host})` : host;
+  } catch (_) {
+    return fallback || url || '原站';
+  }
+}
 
 function renderTopicCard(it) {
   const id = it.id;
@@ -1532,21 +1671,25 @@ function renderTopicCard(it) {
   const url = getPrimaryUrl(it);
   const tp = it.titlePack || {};
   const cands = (tp.candidates || []).slice(0, 3);
-  const quotes = it.keyQuotes || [];
   const thesis = it.thesis || tp.thesis || '';
+  const zhRaw = (it.zh != null && it.zh !== '') ? it.zh : it.zhCount;
+  const zhCount = (zhRaw != null && zhRaw !== '' && Number(zhRaw) >= 0) ? Number(zhRaw) : null;
   const errs = checkTitleRedlines(curTitle);
-  const cls = ['topic-card', isUse ? 'picked' : '', isMust ? 'must' : '', isSkip ? 'skipped' : ''].join(' ');
+  const cls = ['topic-card', isUse ? 'picked' : '', isMust ? 'must' : '', isSkip ? 'skipped' : ''].filter(Boolean).join(' ');
+  const sources = Array.isArray(it.sources) && it.sources.length ? it.sources : (url ? [{name: '原站', url}] : []);
+  const skipReason = (it.skipReason || '').trim();
+  const isCustomReason = skipReason && !SKIP_REASON_PRESETS.includes(skipReason);
 
   return `
   <div class="${cls}" id="card_${escHtml(id)}">
     <div class="card-head">
       <div class="card-meta">
         <strong>#${it.order || 0}</strong>
+        <span>${escHtml(it.dir || '')}</span>
+        ${zhCount !== null && !Number.isNaN(zhCount) ? `<span class="badge zhcnt">中网${zhCount}篇</span>` : ''}
+        ${tp.tier === 'prime' || it.recommended === true ? '<span class="badge prime">★ 精选</span>' : ''}
         <span class="badge ${pool === 'auto' ? 'auto' : 'manual'}">${pool === 'auto' ? '自动池' : '手动池'}</span>
         ${it.custom ? '<span class="badge custom">直录</span>' : ''}
-        ${tp.tier === 'prime' ? '<span class="badge prime">★ 精选</span>' : ''}
-        ${tp.score ? `<span class="badge score">${tp.score}分</span>` : ''}
-        <span>${escHtml(it.dir || '')}</span>
       </div>
       <div class="card-actions">
         <button class="btn-use ${isUse ? 'on' : ''}" onclick="setPick('${escHtml(id)}','use')">✓ 采用</button>
@@ -1556,10 +1699,30 @@ function renderTopicCard(it) {
       </div>
     </div>
     <div class="lead-title">${escHtml(it.title || '')}</div>
+    ${isSkip ? `
+      <div class="skip-reason-bar">
+        <span style="font-size:11.5px;color:var(--muted);">拒选原因：</span>
+        ${SKIP_REASON_PRESETS.map(r => `
+          <button class="skip-pill ${skipReason === r ? 'active' : ''}" onclick="setSkipReason('${escHtml(id)}', '${escHtml(r)}')">${escHtml(r)}</button>
+        `).join('')}
+        <input class="skip-custom-input" value="${escHtml(isCustomReason ? skipReason : '')}" placeholder="其他原因..."
+          onblur="if(this.value.trim()!== '${escHtml(isCustomReason ? skipReason : '')}') setSkipReason('${escHtml(id)}', this.value.trim())"
+          onkeydown="if(event.key==='Enter'){this.blur();}" />
+      </div>
+    ` : ''}
     <div class="card-body">
-      ${quotes.length ? `<div class="quote-box"><strong>💥 原文爆点：</strong>${escHtml(quotes[0])}</div>` : ''}
-      ${thesis ? `<div class="thesis-box"><strong>🎯 成稿立意：</strong>${escHtml(thesis)}</div>` : ''}
-      ${url ? `<a class="src-link" href="${escHtml(url)}" target="_blank" rel="noopener">🔗 ${escHtml(url)}</a>` : ''}
+      ${(it.story || sources.length) ? `
+        <details class="story-drawer">
+          <summary>📖 查看中文详情与信源</summary>
+          ${it.story ? `<div class="story-text">${escHtml(it.story)}</div>` : ''}
+          ${sources.length ? `<div class="story-sources">${sources.map(s => {
+            const su = (s && s.url) || '';
+            if (!su) return '';
+            return `<a class="src-link" href="${escHtml(su)}" target="_blank" rel="noopener">🔗 ${escHtml(getDomainLabel(su, s.name || ''))}</a>`;
+          }).join('')}</div>` : ''}
+        </details>
+      ` : ''}
+      ${thesis ? `<div class="thesis-line" title="${escHtml(thesis)}">🎯 ${escHtml(thesis)}</div>` : ''}
       <div class="title-editor-wrap">
         <div class="title-input-row">
           <input class="title-input" value="${escHtml(curTitle)}"
@@ -1571,7 +1734,7 @@ function renderTopicCard(it) {
           <span>${curTitle.length} 字</span>
           ${errs.length ? `<span class="lint-err">⚠️ ${escHtml(errs.join(' / '))}</span>` : `<span class="lint-ok">✅ 合规</span>`}
         </div>
-        ${cands.length > 1 ? `
+        ${cands.length > 0 ? `
           <div class="cand-pills">
             ${cands.map((c, idx) => `
               <button class="cand-btn ${c.text === curTitle ? 'selected' : ''}" onclick="pickCand('${escHtml(id)}', ${idx})">
@@ -1586,6 +1749,17 @@ function renderTopicCard(it) {
   </div>`;
 }
 
+function replaceTopicCardDom(id) {
+  if (!DAY_DOC) return;
+  const it = (DAY_DOC.items || []).find(x => x.id === id);
+  const el = document.getElementById(`card_${id}`);
+  if (!it || !el) return;
+  const tpl = document.createElement('template');
+  tpl.innerHTML = renderTopicCard(it).trim();
+  const nextEl = tpl.content.firstElementChild;
+  if (nextEl) el.replaceWith(nextEl);
+}
+
 function onInlineTitleInput(id, inputEl) {
   const val = inputEl.value;
   const errs = checkTitleRedlines(val);
@@ -1596,108 +1770,188 @@ function onInlineTitleInput(id, inputEl) {
   }
 }
 
-async function patchDay(patches, newItems = []) {
+function applyPatchesInMemory(patches, newItems = []) {
+  const nowStr = new Date().toISOString().slice(0, 19) + 'Z';
+  const items = DAY_DOC.items || [];
+  const touchedIds = [];
+  for (const it of items) {
+    if (patches[it.id]) {
+      for (const [k, v] of Object.entries(patches[it.id])) {
+        if (v === null) delete it[k];
+        else it[k] = v;
+      }
+      it.pickedAt = nowStr;
+      touchedIds.push(it.id);
+    }
+  }
+  let added = false;
+  for (const ni of newItems) {
+    if (ni && ni.id && !items.some(x => x.id === ni.id)) {
+      items.push(ni);
+      added = true;
+    }
+  }
+  DAY_DOC.count = items.length;
+  DAY_DOC.manualCount = items.filter(x => (x.pool || 'manual') !== 'auto').length;
+  DAY_DOC.autoCount = DAY_DOC.count - DAY_DOC.manualCount;
+  return {touchedIds, added};
+}
+
+function queuePendingPatches(patches, newItems = []) {
+  for (const [id, p] of Object.entries(patches || {})) {
+    PENDING_PATCHES[id] = Object.assign(PENDING_PATCHES[id] || {}, p);
+  }
+  for (const ni of (newItems || [])) {
+    if (ni && ni.id && !PENDING_NEW_ITEMS.some(x => x.id === ni.id)) PENDING_NEW_ITEMS.push(ni);
+  }
+}
+
+async function flushPendingDaySave() {
   if (!DAY_DOC) return;
+  clearTimeout(LOCAL_DAY_SAVE_TIMER);
+  clearTimeout(CLOUD_DAY_SAVE_TIMER);
+  const hasPending = Object.keys(PENDING_PATCHES).length > 0 || PENDING_NEW_ITEMS.length > 0;
+  if (!hasPending) return;
+
   if (IS_CLOUD) {
-    const nowStr = new Date().toISOString().slice(0, 19) + 'Z';
-    const items = DAY_DOC.items || [];
-    for (const it of items) {
-      if (patches[it.id]) {
-        for (const [k, v] of Object.entries(patches[it.id])) {
-          if (v === null) delete it[k];
-          else it[k] = v;
-        }
-        it.pickedAt = nowStr;
-      }
+    PENDING_PATCHES = {};
+    PENDING_NEW_ITEMS = [];
+    try {
+      setSaveState('☁️ 保存中...');
+      await ghWriteJson(`data/days/${DAY_DOC.date}.json`, DAY_DOC, `mobile: update day ${DAY_DOC.date}`);
+      setSaveState('☁️ 已存私有库');
+    } catch (e) {
+      setSaveState('☁️ 同步失败(已本地缓存)');
+      toast('云端保存失败，已暂存本地: ' + e.message);
     }
-    for (const ni of newItems) {
-      if (ni && ni.id && !items.some(x => x.id === ni.id)) items.push(ni);
-    }
-    DAY_DOC.count = items.length;
-    DAY_DOC.manualCount = items.filter(x => (x.pool || 'manual') !== 'auto').length;
-    DAY_DOC.autoCount = DAY_DOC.count - DAY_DOC.manualCount;
-    renderTopics();
-    setSaveState('☁️ 待写入...');
-    clearTimeout(CLOUD_DAY_SAVE_TIMER);
-    CLOUD_DAY_SAVE_TIMER = setTimeout(async () => {
-      try {
-        setSaveState('☁️ 保存中...');
-        await ghWriteJson(`data/days/${DAY_DOC.date}.json`, DAY_DOC, `mobile: update day ${DAY_DOC.date}`);
-        setSaveState('☁️ 已存私有库');
-      } catch (e) {
-        setSaveState('☁️ 同步失败(已本地缓存)');
-        toast('云端保存失败，已暂存本地: ' + e.message);
-      }
-    }, 600);
     return;
   }
 
+  if (SAVE_INFLIGHT) {
+    // Re-schedule shortly so queued edits flush right after current PUT finishes
+    LOCAL_DAY_SAVE_TIMER = setTimeout(flushPendingDaySave, 150);
+    return;
+  }
+  const sendPatches = PENDING_PATCHES;
+  const sendNew = PENDING_NEW_ITEMS;
+  PENDING_PATCHES = {};
+  PENDING_NEW_ITEMS = [];
+  SAVE_INFLIGHT = true;
   setSaveState('保存中...');
-  DAY_DOC = await api(`/api/day/${encodeURIComponent(DAY_DOC.date)}`, {
-    method: 'PUT',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({patches, newItems}),
-  });
-  setSaveState('已保存');
-  renderTopics();
+  try {
+    await api(`/api/day/${encodeURIComponent(DAY_DOC.date)}?lite=1`, {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({patches: sendPatches, newItems: sendNew}),
+    });
+    setSaveState('已保存');
+  } catch (e) {
+    // Re-queue failed patches so edits aren't lost
+    queuePendingPatches(sendPatches, sendNew);
+    setSaveState('保存重试中');
+    toast('保存失败: ' + e.message);
+  } finally {
+    SAVE_INFLIGHT = false;
+    if (Object.keys(PENDING_PATCHES).length > 0 || PENDING_NEW_ITEMS.length > 0) {
+      LOCAL_DAY_SAVE_TIMER = setTimeout(flushPendingDaySave, 200);
+    }
+  }
 }
 
-async function setPick(id, val) {
+function patchDay(patches, newItems = [], opts = {}) {
+  if (!DAY_DOC) return;
+  const {touchedIds, added} = applyPatchesInMemory(patches, newItems);
+  updateTopicToolbarStats();
+  if (added || opts.fullRender) {
+    renderTopics();
+  } else {
+    for (const id of touchedIds) replaceTopicCardDom(id);
+  }
+  queuePendingPatches(patches, newItems);
+
+  if (IS_CLOUD) {
+    setSaveState('☁️ 待写入...');
+    clearTimeout(CLOUD_DAY_SAVE_TIMER);
+    CLOUD_DAY_SAVE_TIMER = setTimeout(flushPendingDaySave, 600);
+  } else {
+    setSaveState('待保存...');
+    clearTimeout(LOCAL_DAY_SAVE_TIMER);
+    LOCAL_DAY_SAVE_TIMER = setTimeout(flushPendingDaySave, 250);
+  }
+}
+
+function setPick(id, val) {
   const it = (DAY_DOC.items || []).find(x => x.id === id);
   if (!it) return;
   const next = it.pick === val ? null : val;
   const patch = {pick: next};
-  if (next === 'use' && !(it.selectedTitles && it.selectedTitles.length)) {
-    patch.selectedTitles = [getFinalTitle(it)];
-    patch.selectedSource = 'auto_pick_1';
+  if (next === 'use') {
+    patch.skipReason = null;
+    if (!(it.selectedTitles && it.selectedTitles.length)) {
+      patch.selectedTitles = [getFinalTitle(it)];
+      patch.selectedSource = 'auto_pick_1';
+    }
+  } else if (next === null) {
+    patch.skipReason = null;
   }
-  await patchDay({[id]: patch});
+  patchDay({[id]: patch});
 }
-async function toggleMust(id) {
+function setSkipReason(id, reason) {
+  const it = (DAY_DOC.items || []).find(x => x.id === id);
+  if (!it) return;
+  const clean = (reason || '').trim();
+  const next = (it.skipReason === clean) ? null : (clean || null);
+  patchDay({[id]: {pick: 'skip', skipReason: next}});
+}
+function toggleMust(id) {
   const it = (DAY_DOC.items || []).find(x => x.id === id);
   if (!it) return;
   const next = !it.mustWrite;
   const patch = {mustWrite: next};
-  if (next && it.pick !== 'use') { patch.pick = 'use'; patch.selectedTitles = [getFinalTitle(it)]; }
-  await patchDay({[id]: patch});
+  if (next && it.pick !== 'use') {
+    patch.pick = 'use';
+    patch.skipReason = null;
+    patch.selectedTitles = [getFinalTitle(it)];
+  }
+  patchDay({[id]: patch});
 }
-async function banTopic(id) {
-  await patchDay({[id]: {pick: 'skip', skipReason: '敏感禁推'}});
+function banTopic(id) {
+  patchDay({[id]: {pick: 'skip', skipReason: '敏感'}});
   toast('已标记敏感禁推并折起');
 }
-async function pickCand(id, idx) {
+function pickCand(id, idx) {
   const it = (DAY_DOC.items || []).find(x => x.id === id);
   const c = it && it.titlePack && it.titlePack.candidates && it.titlePack.candidates[idx];
   if (!c) return;
-  await patchDay({[id]: {pick: 'use', selectedTitles: [c.text], selectedSource: `cand_${idx+1}`}});
+  patchDay({[id]: {pick: 'use', skipReason: null, selectedTitles: [c.text], selectedSource: `cand_${idx+1}`}});
   toast(`已切换为 #${idx+1}`);
 }
-async function commitInlineTitle(id, val) {
+function commitInlineTitle(id, val) {
   const t = (val || '').trim();
   const it = (DAY_DOC.items || []).find(x => x.id === id);
   if (!it || !t || t === getFinalTitle(it)) return;
-  await patchDay({[id]: {pick: 'use', selectedTitles: [t], selectedSource: 'manual'}});
+  patchDay({[id]: {pick: 'use', skipReason: null, selectedTitles: [t], selectedSource: 'manual'}});
   toast('定稿标题已保存');
 }
-async function quickPickRecommended() {
+function quickPickRecommended() {
   if (!DAY_DOC) return;
   const patches = {};
   let cnt = 0;
   for (const it of (DAY_DOC.items || [])) {
     if (it.recommended !== false && it.pick !== 'skip' && it.pick !== 'use') {
-      patches[it.id] = {pick: 'use', selectedTitles: [getFinalTitle(it)], selectedSource: 'quick_prime'};
+      patches[it.id] = {pick: 'use', skipReason: null, selectedTitles: [getFinalTitle(it)], selectedSource: 'quick_prime'};
       cnt++;
     }
   }
   if (!cnt) { toast('今日精选已全部预勾'); return; }
-  await patchDay(patches);
+  patchDay(patches);
   toast(`已一键预勾 ${cnt} 条今日精选`);
 }
 
 function openParseUrlModal() {
   showModal(`
     <div class="modal-head"><strong>+ 粘贴微信公众号 / 外媒直链</strong><button onclick="closeModal()">关闭</button></div>
-    <p style="font-size:12.5px;color:var(--muted);margin-top:0;">${IS_CLOUD ? '云端模式将直接把链接和标题写入今日列表，家里电脑自动同步抓正文。' : '自动调用 read_article.py 抓取正文入缓存并提取原文爆点。'}</p>
+    <p style="font-size:12.5px;color:var(--muted);margin-top:0;">${IS_CLOUD ? '云端模式将直接把链接和标题写入今日列表，家里电脑自动同步抓正文。' : '自动调用 read_article.py 抓取正文入缓存，供写稿后端直接复用。'}</p>
     <input id="parseUrlInput" class="title-input" style="font-size:14px;font-weight:400;margin-bottom:8px;" placeholder="https://mp.weixin.qq.com/s/... 或外媒直链" />
     <input id="parseTitleInput" class="title-input" style="font-size:14px;font-weight:400;" placeholder="可选：自拟标题（云端模式建议填）" />
     <div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end;">
@@ -1753,7 +2007,7 @@ function openExportModal() {
     <div class="modal-head"><strong>📋 甲方纯净导出（共 ${picked.length} 条｜零 AI 说明）</strong><button onclick="closeModal()">关闭</button></div>
     <div style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:10px;">
       ${picked.map((it, i) => `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #f1f5f9;font-size:13px;">
+        <div class="export-row">
           <span><strong>${i+1}、</strong>${escHtml(getFinalTitle(it))}</span>
           <span style="white-space:nowrap;">
             <button class="pill" onclick="moveExportOrder('${escHtml(it.id)}', -1)">↑</button>
@@ -1763,7 +2017,7 @@ function openExportModal() {
         </div>
       `).join('') || '<div style="color:var(--muted);">尚未采用任何选题</div>'}
     </div>
-    <textarea id="exportPreviewTa" style="width:100%;height:140px;font-size:13px;padding:8px;border:1px solid var(--border);border-radius:8px;">${escHtml(txt)}</textarea>
+    <textarea id="exportPreviewTa" style="width:100%;height:140px;font-size:13px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--input-bg);color:var(--text);">${escHtml(txt)}</textarea>
     <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;">
       <button class="ok" onclick="navigator.clipboard.writeText(document.getElementById('exportPreviewTa').value);toast('已复制纯净版');">📋 一键复制</button>
       <button onclick="downloadTopicsClient('md')">⬇ 下载 .md</button>
@@ -1808,6 +2062,7 @@ async function startWriteSelected() {
   if (!DAY_DOC) return;
   const picked = (DAY_DOC.items || []).filter(x => x.pick === 'use');
   if (!picked.length) { toast('请先点「✓ 采用」勾选至少 1 条选题'); return; }
+  await flushPendingDaySave();
 
   if (IS_CLOUD) {
     // Ensure day json changes flushed first
@@ -2494,7 +2749,7 @@ function renderFlashCheckPanel(res) {
         <strong style="color:var(--ok);">✅ 改后增量闪检全通（${res.elapsedMs}ms）</strong>
         <button class="pill" onclick="document.getElementById('flashCheckPanel').classList.add('hidden')">收起</button>
       </div>
-      <div style="font-size:12.5px;color:#166534;">
+      <div style="font-size:12.5px;color:var(--ok-text);">
         已扫修改段 ${st.modifiedParagraphs || 0} 段 / 删段 ${st.deletedParagraphs || 0} 段 / 未改动段 ${st.unchangedParagraphs || 0} 段（未改动段 0 干扰），无错别字、无删段断茬、无红线禁词。
       </div>`;
     return;
@@ -2503,12 +2758,12 @@ function renderFlashCheckPanel(res) {
   const rows = (res.issues || []).map((iss, idx) => {
     const loc = iss.paraIdx < 0 ? '标题' : `P${iss.paraIdx + 1}`;
     const icon = iss.severity === 'error' ? '🚫' : (iss.severity === 'warn' ? '⚠️' : '🔎');
-    const linksHtml = (iss.sourceUrls || []).map((u, ui) => `<a href="${escHtml(u)}" target="_blank" rel="noopener" style="font-size:12px;color:var(--primary);margin-right:6px;">🔗 原链${ui+1}</a>`).join('');
+    const linksHtml = (iss.sourceUrls || []).map((u, ui) => `<a href="${escHtml(u)}" target="_blank" rel="noopener" style="font-size:12px;color:var(--primary-text);margin-right:6px;">🔗 原链${ui+1}</a>`).join('');
     return `
       <div class="flash-item ${escHtml(iss.severity)}">
         <div style="flex:1;min-width:180px;">
           <div><strong>${icon} [${escHtml(iss.category)}]</strong> <span class="badge score">${loc}</span> <code>${escHtml(iss.match)}</code></div>
-          <div style="font-size:12px;color:#334155;margin-top:3px;">${escHtml(iss.hint)}</div>
+          <div style="font-size:12px;color:var(--text);margin-top:3px;">${escHtml(iss.hint)}</div>
           ${linksHtml ? `<div style="margin-top:4px;">${linksHtml}</div>` : ''}
         </div>
         <div class="flash-item-actions">
@@ -2602,10 +2857,10 @@ function openDiffModal() {
   const rows = (CUR_DRAFT.paragraphs || []).map((p, idx) => {
     const eff = recomputeParaText(p);
     if (p.deleted) {
-      return `<div style="margin-bottom:8px;padding:6px;background:#fef2f2;border-radius:6px;font-size:13px;"><strong>P${idx+1} [已删段]</strong> <span class="diff-del">${escHtml(p.originalText)}</span></div>`;
+      return `<div class="diff-row del"><strong>P${idx+1} [已删段]</strong> <span class="diff-del">${escHtml(p.originalText)}</span></div>`;
     }
     if (eff !== (p.originalText || '').trim()) {
-      return `<div style="margin-bottom:8px;padding:6px;background:#f8fafc;border-radius:6px;font-size:13px;">
+      return `<div class="diff-row">
         <strong>P${idx+1} [已修改]</strong><br/>
         <div class="diff-del">旧：${escHtml(p.originalText)}</div>
         <div class="diff-add">新：${escHtml(eff)}</div>
@@ -2623,7 +2878,7 @@ function openNewDraftModal() {
   showModal(`
     <div class="modal-head"><strong>+ 新建 / 粘贴任意文稿</strong><button onclick="closeModal()">关闭</button></div>
     <input id="newDraftTitle" class="title-input" style="font-size:14px;margin-bottom:8px;" placeholder="文章标题" />
-    <textarea id="newDraftBody" style="width:100%;height:220px;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:14px;" placeholder="直接粘贴正文（空三行可自动分大段）"></textarea>
+    <textarea id="newDraftBody" style="width:100%;height:220px;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:var(--input-bg);color:var(--text);" placeholder="直接粘贴正文（空三行可自动分大段）"></textarea>
     <div style="margin-top:10px;text-align:right;"><button class="primary" onclick="createNewDraft()">保存并开始改稿</button></div>
   `);
 }
