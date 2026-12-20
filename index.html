@@ -170,10 +170,35 @@
   .writer-banner.done { background: var(--ok-bg); border-color: var(--ok); }
   .writer-banner.quota { background: var(--danger-bg); border-color: var(--danger); }
   .writer-steps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-  .w-chip { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: var(--card); color: var(--text); border: 1px solid var(--border); }
+  .w-chip { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: var(--card); color: var(--text); border: 1px solid var(--border); display: inline-flex; align-items: center; gap: 5px; }
   .w-chip.active { border-color: var(--primary); background: var(--primary-bg); color: var(--primary-text); font-weight: 700; }
+  .w-chip.queued { border-color: var(--border-hover); background: var(--purple-bg); color: var(--purple-text); }
   .w-chip.done { border-color: var(--ok); background: var(--ok-bg); color: var(--ok-text); }
   .w-chip.fail { border-color: var(--danger); background: var(--danger-bg); color: var(--danger-text); }
+  .w-chip-stop {
+    font-size: 11px; padding: 1px 6px; border-radius: 999px; line-height: 1.3;
+    background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger); font-weight: 700;
+  }
+  .w-chip-stop:hover { background: var(--danger); color: var(--btn-fg-on); }
+  .parallel-cfg-group {
+    display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 999px; font-size: 11.5px; color: var(--muted);
+  }
+  .parallel-cfg-label { padding: 0 4px 0 5px; font-weight: 600; white-space: nowrap; }
+  .parallel-cfg-btn {
+    border: none; background: transparent; color: var(--muted); border-radius: 999px;
+    padding: 2px 7px; font-size: 11.5px; font-weight: 700; min-width: 24px;
+  }
+  .parallel-cfg-btn:hover { color: var(--text-strong); background: var(--card-elev); }
+  .parallel-cfg-btn.active { background: var(--primary); color: var(--btn-fg-on); }
+  .cut-mode-group {
+    display: inline-flex; align-items: center; gap: 2px; padding: 2px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
+  }
+  .cut-mode-group .pill {
+    border: none; background: transparent; color: var(--muted); padding: 4px 9px; font-size: 12px; font-weight: 600;
+  }
+  .cut-mode-group .pill.active { background: var(--primary); color: var(--btn-fg-on); }
 
   /* Toolbar */
   .toolbar {
@@ -467,22 +492,30 @@
   .para-card.kbd-focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-bg); }
   .para-card.deleted { opacity: 0.52; background: var(--skipped-bg); border-style: dashed; }
   .para-card.deleted .para-body { max-height: 28px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: line-through; color: var(--muted); }
+  .para-card.deleted-all { opacity: 0.62; background: var(--skipped-bg); border-style: dashed; border-color: var(--danger); }
   .para-card.flash { border-color: var(--danger); box-shadow: 0 0 0 3px var(--danger-bg); }
   .para-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
   .para-sentences {
-    font-size: 17.5px; line-height: 1.82; color: var(--text-strong);
+    font-size: 17.5px; line-height: 1.88; color: var(--text-strong);
     user-select: none; -webkit-user-select: none;
   }
   @media (max-width: 768px) {
-    .para-sentences { font-size: 16.5px; line-height: 1.85; }
+    .para-sentences { font-size: 16.5px; line-height: 1.98; }
     .para-card { padding: 11px 12px; }
+    .sent-span.clause-unit { padding: 3px 4px; margin: 0 1.5px; }
   }
   .sent-span {
-    cursor: pointer; border-radius: 5px; padding: 2px 3px; margin: 0 1px;
-    transition: background .12s, color .12s, opacity .12s;
+    cursor: pointer; border-radius: 5px; padding: 2px 4px; margin: 0 1.5px;
+    transition: background .12s, color .12s, opacity .12s, border-color .12s;
     display: inline;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
+  }
+  .sent-span.clause-unit {
+    border-bottom: 1px dashed rgba(135, 147, 165, 0.28);
+  }
+  .sent-span.clause-unit:hover {
+    border-bottom-color: var(--warn);
   }
   .sent-span:hover { background: var(--sent-hover); }
   .sent-span.kbd-sent { outline: 2px solid var(--primary); background: var(--primary-bg); }
@@ -492,7 +525,8 @@
     text-decoration-color: var(--danger);
     background: var(--sent-struck-bg);
     color: var(--sent-struck-text);
-    opacity: 0.78;
+    opacity: 0.72;
+    border-bottom-color: transparent;
   }
   .sent-span.struck:hover { opacity: 0.95; }
   .para-ta {
@@ -637,14 +671,18 @@
       <div class="panel-card" style="padding:10px 14px;">
         <div class="center-toolbar">
           <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
-            <button class="pill active" id="modeCardBtn" onclick="setEditMode('card')">✂️ 点句秒删</button>
+            <button class="pill active" id="modeCardBtn" onclick="setEditMode('card')">✂️ 一点即删</button>
+            <span class="cut-mode-group" id="cutModeGroup" title="切换按逗号分句删 / 按整句删（无损切换）">
+              <button class="pill active" id="cutClauseBtn" onclick="setCutGranularity('clause')">按逗号删</button>
+              <button class="pill" id="cutSentBtn" onclick="setCutGranularity('sentence')">按整句删</button>
+            </span>
             <button class="pill" id="modeFullBtn" onclick="setEditMode('full')">💻 全文顺改</button>
             <button class="pill" id="undoBtnTop" onclick="undoDraft()" disabled>↺ 撤销</button>
             <button class="pill" id="redoBtnTop" onclick="redoDraft()" disabled>↪ 重做</button>
             <button class="pill" onclick="openDiffModal()">👁️ 初稿对比</button>
             <button class="pill" onclick="restoreOriginalDraft()">⟲ 还原初稿</button>
           </div>
-          <span style="font-size:12px;color:var(--muted);">单击句子红线秒删/恢复 · 双击或点 ✎ 改字</span>
+          <span id="cutModeHint" style="font-size:12px;color:var(--muted);">单击分句红线秒删/恢复（智能补标点）· 双击或点 ✎ 改字</span>
         </div>
         <div style="font-size:11.5px;color:var(--muted);margin-bottom:4px;">文章标题（直接点击改字）</div>
         <input id="draftTitleInput" class="title-input" oninput="onDraftTitleInput()" />
@@ -1062,25 +1100,259 @@ async function api(url, opts) {
   return res.json();
 }
 
-// ==================== 2. SENTENCE SOFT-DELETE HELPERS ====================
-function splitTextToSentences(text) {
+// ==================== 2. CLAUSE / SENTENCE SOFT-DELETE & SMART PUNCTUATION ENGINE ====================
+let CUT_GRANULARITY = 'clause'; // 'clause' (按逗号删，默认) | 'sentence' (按整句删)
+
+const TERMINAL_PUNCT_CHARS = new Set(['。', '！', '？', '!', '?']);
+const CLAUSE_PUNCT_CHARS = new Set(['，', ',', '；', ';']);
+const CLOSING_WRAP_CHARS = new Set(['”', '’', '」', '』', '）', '》', '】', '"', "'"]);
+const SHORT_QUOTE_PAIRS = [['“', '”'], ['‘', '’'], ['「', '」'], ['『', '』']];
+const _TERMINAL_SEP_RE = /[。！？!?]+/;
+const _CLAUSE_SEP_RE = /[,，；;]/;
+const _CLOSING_WRAP_RE = /[”’」』）》】"']+/;
+const _OPEN_CLOSE_PAIRS = [['“', '”'], ['‘', '’'], ['「', '」'], ['『', '』'], ['（', '）']];
+
+function _isDigitChar(ch) {
+  return ch >= '0' && ch <= '9';
+}
+function isTerminalSep(sep) {
+  return _TERMINAL_SEP_RE.test(sep || '');
+}
+function isClauseSep(sep) {
+  const s = sep || '';
+  return _CLAUSE_SEP_RE.test(s) && !isTerminalSep(s);
+}
+function extractTerminalMark(sep, fallback = '。') {
+  const m = _TERMINAL_SEP_RE.exec(sep || '');
+  return m ? m[0] : fallback;
+}
+function _hasUnclosedPair(str, openCh, closeCh) {
+  let oc = 0, cc = 0;
+  for (let i = 0; i < str.length; i++) {
+    if (str[i] === openCh) oc++;
+    else if (str[i] === closeCh) cc++;
+  }
+  return oc > cc;
+}
+function _findShortQuoteRanges(str, maxInnerLen = 20) {
+  const ranges = [];
+  for (const [openCh, closeCh] of SHORT_QUOTE_PAIRS) {
+    let i = 0;
+    while (i < str.length) {
+      const st = str.indexOf(openCh, i);
+      if (st < 0) break;
+      const ed = str.indexOf(closeCh, st + 1);
+      if (ed < 0) break;
+      if ((ed - st - 1) <= maxInnerLen) ranges.push([st, ed]);
+      i = ed + 1;
+    }
+  }
+  return ranges;
+}
+function _getEnclosingShortQuote(idx, ranges) {
+  for (const r of ranges) {
+    if (idx > r[0] && idx < r[1]) return r;
+  }
+  return null;
+}
+
+function splitTextToUnits(text, mode = 'clause') {
   const raw = String(text || '').trim();
   if (!raw) return [];
-  const matches = raw.match(/[^。！？!?]+[。！？!?”’"']*/g);
-  if (!matches || !matches.length) return [{text: raw, deleted: false}];
-  return matches.filter(x => x.trim()).map(x => ({text: x, deleted: false}));
+  const allowClause = (mode !== 'sentence');
+  const shortQuotes = _findShortQuoteRanges(raw, 20);
+  const units = [];
+  let start = 0;
+  let i = 0;
+
+  while (i < raw.length) {
+    const ch = raw[i];
+    const isTerm = TERMINAL_PUNCT_CHARS.has(ch);
+    const isClause = allowClause && CLAUSE_PUNCT_CHARS.has(ch);
+    if (!isTerm && !isClause) {
+      i++;
+      continue;
+    }
+    // Protect thousand separator \d,\d or \d，\d (e.g. 1,200)
+    if ((ch === ',' || ch === '，') && i > 0 && i + 1 < raw.length && _isDigitChar(raw[i - 1]) && _isDigitChar(raw[i + 1])) {
+      i++;
+      continue;
+    }
+    // Protect short quote “...” (<= 20 chars) from internal splitting
+    const sq = _getEnclosingShortQuote(i, shortQuotes);
+    if (sq) {
+      if (!isTerm) {
+        i++;
+        continue;
+      }
+      let pEnd = i + 1;
+      while (pEnd < raw.length && TERMINAL_PUNCT_CHARS.has(raw[pEnd])) pEnd++;
+      if (pEnd !== sq[1]) {
+        i++;
+        continue;
+      }
+      if (sq[1] + 1 < raw.length && CLAUSE_PUNCT_CHARS.has(raw[sq[1] + 1])) {
+        i++;
+        continue;
+      }
+    }
+
+    const sepStart = i;
+    let sepEnd = i + 1;
+    if (isTerm) {
+      while (sepEnd < raw.length && TERMINAL_PUNCT_CHARS.has(raw[sepEnd])) sepEnd++;
+    }
+    while (sepEnd < raw.length && CLOSING_WRAP_CHARS.has(raw[sepEnd])) sepEnd++;
+
+    const segText = raw.slice(start, sepStart);
+    const segSep = raw.slice(sepStart, sepEnd);
+    if (segText.trim() || segSep) {
+      if (!segText.trim() && units.length > 0) {
+        units[units.length - 1].sep += segSep;
+      } else {
+        units.push({text: segText, sep: segSep, deleted: false});
+      }
+    }
+    start = sepEnd;
+    i = sepEnd;
+  }
+
+  if (start < raw.length) {
+    const tail = raw.slice(start);
+    if (tail.trim()) units.push({text: tail, sep: '', deleted: false});
+  }
+  return units.length ? units : [{text: raw, sep: '', deleted: false}];
+}
+
+function splitTextToSentences(text) {
+  return splitTextToUnits(text, 'sentence');
+}
+
+function rebuildParagraphFromUnits(units) {
+  if (!Array.isArray(units) || !units.length) return '';
+  const aliveIndices = [];
+  for (let i = 0; i < units.length; i++) {
+    const u = units[i];
+    if (u && !u.deleted && (u.text || u.sep)) aliveIndices.push(i);
+  }
+  if (!aliveIndices.length) return '';
+
+  let origEndMark = '。';
+  for (let i = units.length - 1; i >= 0; i--) {
+    if (units[i] && isTerminalSep(units[i].sep)) {
+      origEndMark = extractTerminalMark(units[i].sep, '。');
+      break;
+    }
+  }
+
+  const outParts = [];
+  for (let pos = 0; pos < aliveIndices.length; pos++) {
+    const idx = aliveIndices[pos];
+    const u = units[idx];
+    const text = u.text || '';
+    let sep = u.sep || '';
+    const nextAlive = (pos + 1 < aliveIndices.length) ? aliveIndices[pos + 1] : units.length;
+    const isLast = (pos + 1 === aliveIndices.length);
+
+    if (isClauseSep(sep)) {
+      let gapTermSep = '';
+      for (let j = idx + 1; j < nextAlive; j++) {
+        if (units[j] && isTerminalSep(units[j].sep)) {
+          gapTermSep = units[j].sep;
+          break;
+        }
+      }
+      if (gapTermSep || isLast) {
+        const termMark = gapTermSep ? extractTerminalMark(gapTermSep, origEndMark) : origEndMark;
+        const curSoFar = outParts.join('') + text;
+        let extraClose = '';
+        const mOwn = _CLOSING_WRAP_RE.exec(sep);
+        if (mOwn) extraClose += mOwn[0];
+        if (gapTermSep) {
+          for (const [oc, cc] of _OPEN_CLOSE_PAIRS) {
+            if (gapTermSep.includes(cc) && !extraClose.includes(cc) && _hasUnclosedPair(curSoFar, oc, cc)) {
+              extraClose += cc;
+            }
+          }
+        }
+        sep = termMark + extraClose;
+      }
+    }
+    outParts.push(text + sep);
+  }
+
+  let res = outParts.join('').trim();
+  res = res.replace(/^[，,；;]+/, '');
+  res = res.replace(/[，,]{2,}/g, '，');
+  res = res.replace(/[，,；;]([。！？!?])/g, '$1');
+  return res.trim();
+}
+
+function groupUnitsIntoSentences(units) {
+  const groups = [];
+  let cur = [];
+  for (let i = 0; i < (units || []).length; i++) {
+    cur.push(i);
+    if (isTerminalSep(units[i].sep)) {
+      groups.push(cur);
+      cur = [];
+    }
+  }
+  if (cur.length) groups.push(cur);
+  return groups;
+}
+
+function ensureParagraphUnits(p) {
+  if (Array.isArray(p.units) && p.units.length) {
+    return p.units;
+  }
+  if (Array.isArray(p.sentences) && p.sentences.length) {
+    if (p.sentences.some(s => s && typeof s === 'object' && 'sep' in s)) {
+      p.units = p.sentences.map(s => ({
+        text: String(s.text || ''),
+        sep: String(s.sep || ''),
+        deleted: Boolean(s.deleted),
+      }));
+      return p.units;
+    }
+    const merged = [];
+    for (const s of p.sentences) {
+      const stxt = typeof s === 'string' ? s : String((s && s.text) || '');
+      const sdel = (typeof s === 'object' && s) ? Boolean(s.deleted) : false;
+      for (const u of splitTextToUnits(stxt, 'clause')) {
+        u.deleted = sdel;
+        merged.push(u);
+      }
+    }
+    p.units = merged.length ? merged : splitTextToUnits(p.text || '', 'clause');
+    return p.units;
+  }
+  p.units = splitTextToUnits(p.text || '', 'clause');
+  return p.units;
 }
 
 function ensureParagraphSentences(p) {
-  if (!Array.isArray(p.sentences) || !p.sentences.length) {
-    p.sentences = splitTextToSentences(p.text || '');
-  }
-  return p.sentences;
+  return ensureParagraphUnits(p);
+}
+
+function isParaAllUnitsDeleted(p) {
+  return Boolean(p && Array.isArray(p.units) && p.units.length > 0 && p.units.every(u => u.deleted));
+}
+
+function isParaEffectivelyDeleted(p) {
+  return Boolean(p && (p.deleted || isParaAllUnitsDeleted(p)));
 }
 
 function recomputeParaText(p) {
-  if (Array.isArray(p.sentences) && p.sentences.length) {
-    p.text = p.sentences.filter(s => !s.deleted).map(s => s.text || '').join('').trim();
+  if (Array.isArray(p.units) && p.units.length) {
+    p.text = rebuildParagraphFromUnits(p.units);
+    p.sentences = p.units.map(u => ({text: u.text, sep: u.sep, deleted: Boolean(u.deleted)}));
+  } else if (Array.isArray(p.sentences) && p.sentences.length) {
+    if (p.sentences.some(s => s && typeof s === 'object' && 'sep' in s)) {
+      p.text = rebuildParagraphFromUnits(p.sentences);
+    } else {
+      p.text = p.sentences.filter(s => !s.deleted).map(s => s.text || '').join('').trim();
+    }
   }
   return p.text || '';
 }
@@ -1088,9 +1360,25 @@ function recomputeParaText(p) {
 function normalizeDraftSentences(draft) {
   if (!draft || !Array.isArray(draft.paragraphs)) return;
   for (const p of draft.paragraphs) {
-    ensureParagraphSentences(p);
+    ensureParagraphUnits(p);
     recomputeParaText(p);
   }
+}
+
+function setCutGranularity(mode) {
+  CUT_GRANULARITY = (mode === 'sentence') ? 'sentence' : 'clause';
+  const cb = document.getElementById('cutClauseBtn');
+  const sb = document.getElementById('cutSentBtn');
+  if (cb) cb.classList.toggle('active', CUT_GRANULARITY === 'clause');
+  if (sb) sb.classList.toggle('active', CUT_GRANULARITY === 'sentence');
+  const hint = document.getElementById('cutModeHint');
+  if (hint) {
+    hint.textContent = CUT_GRANULARITY === 'clause'
+      ? '单击分句红线秒删/恢复（智能补标点）· 双击或点 ✎ 改字'
+      : '单击整句红线秒删/恢复 · 双击或点 ✎ 改字';
+  }
+  FOCUS_SENT_IDX = -1;
+  if (CUR_DRAFT && EDIT_MODE === 'card') renderCardParagraphs();
 }
 
 // ==================== 3. CLIENT-SIDE 0-TOKEN AUDIT & FLASH CHECK ====================
@@ -1812,11 +2100,30 @@ const STAGE_SHORT = {
   step3_degrease: '刮油',
   step4_verify: '核查',
 };
+function getActiveItemsFromStatus(st, day = '') {
+  if (!st || typeof st !== 'object') return [];
+  if (Array.isArray(st.activeItems)) {
+    return day ? st.activeItems.filter(a => a && (!a.date || a.date === day)) : st.activeItems.filter(Boolean);
+  }
+  if (st.activeItemId && st.processAlive !== false) {
+    if (!day || !st.activeDate || st.activeDate === day) {
+      return [{date: st.activeDate || day || st.date || '', itemId: st.activeItemId, title: st.activeItemId, pid: st.activePid || st.pid || null, startedAt: st.startedAt || ''}];
+    }
+  }
+  return [];
+}
+
 function getTopicWriteState(it) {
   const id = it && it.id;
+  const curDay = (DAY_DOC && DAY_DOC.date) || '';
   let rec = null;
-  if (!IS_CLOUD && WRITER_STATUS_DOC && Array.isArray(WRITER_STATUS_DOC.items)) {
-    rec = WRITER_STATUS_DOC.items.find(x => x && x.id === id) || null;
+  let isInActiveItems = false;
+  if (!IS_CLOUD && WRITER_STATUS_DOC) {
+    if (Array.isArray(WRITER_STATUS_DOC.items)) {
+      rec = WRITER_STATUS_DOC.items.find(x => x && x.id === id) || null;
+    }
+    const activeArr = getActiveItemsFromStatus(WRITER_STATUS_DOC, curDay);
+    isInActiveItems = activeArr.some(a => a && a.itemId === id);
   }
   let status = rec ? String(rec.status || '') : '';
   if (IS_CLOUD && CLOUD_WRITE_REQ_DOC && DAY_DOC && CLOUD_WRITE_REQ_DOC.date === DAY_DOC.date) {
@@ -1829,8 +2136,9 @@ function getTopicWriteState(it) {
     else if (acc.includes(id) && !done.includes(id) && !canc.includes(id) && req.status === 'running') status = 'step1_research';
     else if (done.includes(id)) status = 'done';
   }
-  if (['starting', 'step1_research', 'step2_pass1', 'step3_degrease', 'step4_verify'].includes(status)) {
-    return {kind: 'running', status, stageShort: STAGE_SHORT[status] || '写稿中', rec};
+  if (isInActiveItems || ['starting', 'step1_research', 'step2_pass1', 'step3_degrease', 'step4_verify'].includes(status)) {
+    const stageKey = STAGE_SHORT[status] ? status : 'starting';
+    return {kind: 'running', status: stageKey, stageShort: STAGE_SHORT[stageKey] || '写稿中', rec};
   }
   if (status === 'queued') {
     return {kind: 'queued', status: 'queued', rec};
@@ -2526,24 +2834,63 @@ async function moveExportOrder(id, delta) {
   openExportModal();
 }
 
-// ----- Single-Article Dynamic FIFO Auto-Writer & Progress Banner -----
+// ----- Parallel Auto-Writer Queue Management, Concurrency Config & Progress Banner -----
+function renderParallelConfigControlHtml(currentMax) {
+  if (IS_CLOUD) return '';
+  const cur = Math.max(1, Math.min(5, Number(currentMax || (WRITER_STATUS_DOC && WRITER_STATUS_DOC.maxParallel) || 3)));
+  return `
+    <span class="parallel-cfg-group" title="动态调整同时并行写稿上限（调整后立即补位）">
+      <span class="parallel-cfg-label">并发</span>
+      ${[1, 2, 3, 4].map(n => `
+        <button type="button" class="parallel-cfg-btn ${cur === n ? 'active' : ''}" onclick="setMaxParallel(${n})">${n}</button>
+      `).join('')}
+    </span>`;
+}
+
+async function setMaxParallel(n) {
+  if (IS_CLOUD) return;
+  try {
+    const res = await api('/api/write/config', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({maxParallel: n}),
+    });
+    if (WRITER_STATUS_DOC) WRITER_STATUS_DOC.maxParallel = res.maxParallel;
+    toast(`已调整并行上限为 ${res.maxParallel} 篇`);
+    const day = (DAY_DOC && DAY_DOC.date) || document.getElementById('daySelect').value;
+    if (day) await pollWriterStatus(day);
+    refreshWriteQueueModalIfOpen();
+  } catch (e) {
+    toast('调整并发失败: ' + e.message);
+  }
+}
+
 function updateTopicBottomBar() {
   const btn = document.getElementById('btnWriteQueueModal');
   if (!btn) return;
-  let activeOrQueued = 0;
+  let runningCnt = 0;
+  let queuedCnt = 0;
   let doneCount = 0;
   const items = (DAY_DOC && DAY_DOC.items) || [];
-  const countedDraftIds = new Set();
   for (const it of items) {
     const st = getTopicWriteState(it);
-    if (st.kind === 'running' || st.kind === 'queued') activeOrQueued++;
-    else if (st.kind === 'done') {
-      doneCount++;
-      if (st.draft && st.draft.id) countedDraftIds.add(st.draft.id);
-    }
+    if (st.kind === 'running') runningCnt++;
+    else if (st.kind === 'queued') queuedCnt++;
+    else if (st.kind === 'done') doneCount++;
+  }
+  if (!IS_CLOUD && WRITER_STATUS_DOC) {
+    const ac = Number(WRITER_STATUS_DOC.activeCount || getActiveItemsFromStatus(WRITER_STATUS_DOC).length || 0);
+    if (ac > runningCnt) runningCnt = ac;
+    const ql = Number(WRITER_STATUS_DOC.queueLength || 0);
+    if (ql > queuedCnt) queuedCnt = ql;
   }
   if (DRAFTS.length > doneCount) doneCount = DRAFTS.length;
-  btn.textContent = `✍️ 写稿队列 (${activeOrQueued}写/${doneCount}完)`;
+  const maxP = (WRITER_STATUS_DOC && WRITER_STATUS_DOC.maxParallel) || 3;
+  if (!IS_CLOUD && (runningCnt > 0 || queuedCnt > 0)) {
+    btn.textContent = `✍️ 并行写作中 ${runningCnt}/${maxP} · 排队 ${queuedCnt} · ${doneCount}完`;
+  } else {
+    btn.textContent = `✍️ 写稿队列 (${runningCnt + queuedCnt}写/${doneCount}完)`;
+  }
 }
 
 function renderWriteQueueModalHtml() {
@@ -2554,19 +2901,61 @@ function renderWriteQueueModalHtml() {
     return st.kind === 'running' || st.kind === 'queued';
   }).sort((a, b) => (a.order || 0) - (b.order || 0));
 
-  const runningCnt = items.filter(x => getTopicWriteState(x).kind === 'running').length;
-  const queuedCnt = items.filter(x => getTopicWriteState(x).kind === 'queued').length;
+  const stDoc = WRITER_STATUS_DOC || {};
+  const activeArr = !IS_CLOUD ? getActiveItemsFromStatus(stDoc) : [];
+  const queuedArr = !IS_CLOUD && Array.isArray(stDoc.queuedItems) ? stDoc.queuedItems : [];
+  const maxP = Number(stDoc.maxParallel || 3);
+  const activeCnt = !IS_CLOUD ? (stDoc.activeCount != null ? Number(stDoc.activeCount) : activeArr.length) : items.filter(x => getTopicWriteState(x).kind === 'running').length;
+  const queuedCnt = !IS_CLOUD ? (stDoc.queueLength != null ? Number(stDoc.queueLength) : queuedArr.length) : items.filter(x => getTopicWriteState(x).kind === 'queued').length;
   const doneCnt = items.filter(x => getTopicWriteState(x).kind === 'done').length;
 
+  const activeListHtml = (!IS_CLOUD && activeArr.length) ? `
+    <div style="margin-bottom:8px;padding:8px 10px;border-radius:10px;background:var(--primary-bg);border:1px solid var(--primary);">
+      <div style="font-size:12px;font-weight:700;color:var(--primary-text);margin-bottom:5px;">🔥 正在并行写作 (${activeCnt}/${maxP})</div>
+      <div style="display:flex;flex-direction:column;gap:5px;">
+        ${activeArr.map(a => {
+          const rec = (stDoc.items || []).find(x => x && x.id === a.itemId);
+          const stageTxt = STAGE_LABEL[(rec && rec.status) || 'starting'] || '写作中';
+          return `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;">
+              <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                <strong>${escHtml(a.title || a.itemId)}</strong>
+                <span style="color:var(--muted);font-size:11.5px;"> [${escHtml(stageTxt)} · PID ${a.pid || '-'}]</span>
+              </span>
+              <button class="w-chip-stop" onclick="cancelWriteItem('${escHtml(a.itemId)}', true)">停</button>
+            </div>`;
+        }).join('')}
+      </div>
+    </div>` : '';
+
+  const queuedListHtml = (!IS_CLOUD && queuedArr.length) ? `
+    <div style="margin-bottom:8px;padding:8px 10px;border-radius:10px;background:var(--purple-bg);border:1px solid var(--border-hover);">
+      <div style="font-size:12px;font-weight:700;color:var(--purple-text);margin-bottom:5px;">⏳ 排队等待补位 (${queuedCnt})</div>
+      <div style="display:flex;flex-direction:column;gap:5px;">
+        ${queuedArr.map((q, qi) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;">
+            <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+              <span style="color:var(--muted);">#${qi + 1}</span> ${escHtml(q.title || q.itemId)}
+            </span>
+            <button class="w-chip-stop" onclick="cancelWriteItem('${escHtml(q.itemId)}', false)">取消</button>
+          </div>`).join('')}
+      </div>
+    </div>` : '';
+
   return `
-    <div class="modal-head">
-      <strong>✍️ 按篇选写 / 写稿队列管理（${runningCnt}写 · ${queuedCnt}排队 · ${doneCnt}完）</strong>
-      <button onclick="closeModal()">关闭</button>
+    <div class="modal-head" style="flex-wrap:wrap;gap:8px;">
+      <strong>✍️ 并行写作中 ${activeCnt}/${maxP} · 排队 ${queuedCnt} · 已完 ${doneCnt}</strong>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        ${renderParallelConfigControlHtml(maxP)}
+        <button onclick="closeModal()">关闭</button>
+      </div>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
-      要写哪篇点哪篇（动态 FIFO 排队，可随时单篇取消；无批量全写按钮，彻底防误触）。
+      有界并行写稿池（单篇独立取消不影响其他并行篇目；无批量全写按钮，彻底防误触）。
     </div>
-    <div style="max-height:60vh;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:4px 8px;background:var(--surface);">
+    ${activeListHtml}
+    ${queuedListHtml}
+    <div style="max-height:48vh;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:4px 8px;background:var(--surface);">
       ${items.map(it => {
         const brief = getBriefConfig(it).activeText;
         return `
@@ -2585,7 +2974,7 @@ function renderWriteQueueModalHtml() {
     <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
       <span style="font-size:12px;color:var(--muted);">已采用 ${items.length} 条 · 已成稿 ${Math.max(doneCnt, DRAFTS.length)} 篇</span>
       <div style="display:flex;gap:6px;">
-        ${(!IS_CLOUD && (runningCnt > 0 || queuedCnt > 0)) ? `<button class="danger" onclick="stopActiveWriter()">⏹ 清空并停止队列</button>` : ''}
+        ${(!IS_CLOUD && (activeCnt > 0 || queuedCnt > 0)) ? `<button class="danger" onclick="stopActiveWriter()">⏹ 全部停止并清空队列</button>` : ''}
         <button onclick="closeModal()">关闭</button>
       </div>
     </div>`;
@@ -2674,21 +3063,26 @@ async function writeSingleItem(id, isRewrite = false) {
       body: JSON.stringify({date: day, itemIds: [id]}),
     });
     if (!WRITER_STATUS_DOC || WRITER_STATUS_DOC.date !== day) {
-      WRITER_STATUS_DOC = {date: day, running: true, items: []};
+      WRITER_STATUS_DOC = {date: day, running: true, maxParallel: res.maxParallel || 3, activeCount: res.activeCount || 0, activeItems: res.activeItems || [], items: []};
     }
     WRITER_STATUS_DOC.running = true;
-    const existRec = (WRITER_STATUS_DOC.items || []).find(x => x.id === id);
+    if (res.maxParallel != null) WRITER_STATUS_DOC.maxParallel = res.maxParallel;
+    if (res.activeCount != null) WRITER_STATUS_DOC.activeCount = res.activeCount;
+    if (Array.isArray(res.activeItems)) WRITER_STATUS_DOC.activeItems = res.activeItems;
+    if (res.queueLength != null) WRITER_STATUS_DOC.queueLength = res.queueLength;
+    const isNowActive = Array.isArray(res.activeItems) && res.activeItems.some(a => a && a.itemId === id);
+    const existRec = (WRITER_STATUS_DOC.items || []).find(x => x && x.id === id);
     if (existRec) {
       if (!['starting', 'step1_research', 'step2_pass1', 'step3_degrease', 'step4_verify'].includes(existRec.status)) {
-        existRec.status = 'queued';
+        existRec.status = isNowActive ? 'starting' : 'queued';
       }
     } else {
-      WRITER_STATUS_DOC.items.push({id, finalTitle: getFinalTitle(it), status: 'queued'});
+      WRITER_STATUS_DOC.items.push({id, finalTitle: getFinalTitle(it), status: isNowActive ? 'starting' : 'queued'});
     }
     replaceTopicCardDom(id);
     updateTopicBottomBar();
     refreshWriteQueueModalIfOpen();
-    toast(res.enqueued && res.enqueued.length ? `✍️ 已排入写稿队列（待写 ${res.queueLength} 篇）` : '该篇已在写稿队列中');
+    toast(res.enqueued && res.enqueued.length ? `✍️ 已入池（并行 ${res.activeCount || 0}/${res.maxParallel || 3} · 排队 ${res.queueLength || 0}）` : '该篇已在写稿队列中');
     pollWriterStatus(day);
   } catch (e) {
     toast('加入队列失败: ' + e.message);
@@ -2810,9 +3204,12 @@ async function pollWriterStatus(day) {
     for (const x of ((WRITER_STATUS_DOC && WRITER_STATUS_DOC.items) || [])) {
       if (x && x.id) prevById[x.id] = x.status;
     }
+    const prevActiveIds = new Set(getActiveItemsFromStatus(WRITER_STATUS_DOC, day).map(a => a.itemId));
     const st = await api(`/api/write/status?date=${encodeURIComponent(day)}`);
     WRITER_STATUS_DOC = st;
     const items = st.items || [];
+    const activeItemsNow = getActiveItemsFromStatus(st);
+    const activeIdsNow = new Set(activeItemsNow.filter(a => !a.date || a.date === day).map(a => a.itemId));
     const doneCnt = items.filter(x => x.status === 'done' || x.status === 'done_with_warnings').length;
     if (LAST_WRITER_DONE_COUNT >= 0 && doneCnt > LAST_WRITER_DONE_COUNT) {
       toast(`🎉 自动写稿新成稿 +1（${doneCnt}/${items.length}），改稿台已刷新`);
@@ -2830,45 +3227,69 @@ async function pollWriterStatus(day) {
       for (const iid of Object.keys(prevById)) {
         if (!items.some(x => x && x.id === iid)) touchedIds.add(iid);
       }
+      for (const iid of prevActiveIds) {
+        if (!activeIdsNow.has(iid)) touchedIds.add(iid);
+      }
+      for (const iid of activeIdsNow) {
+        if (!prevActiveIds.has(iid)) touchedIds.add(iid);
+      }
       for (const iid of touchedIds) replaceTopicCardDom(iid);
       updateTopicBottomBar();
       refreshWriteQueueModalIfOpen();
     }
 
     const b = document.getElementById('writerBanner');
-    const activeItems = items.filter(x => x.status !== 'cancelled');
-    if (!activeItems.length && !st.running) {
+    const nonCancelledItems = items.filter(x => x.status !== 'cancelled');
+    const activeCount = st.activeCount != null ? Number(st.activeCount) : activeItemsNow.length;
+    const maxP = Number(st.maxParallel || 3);
+    const queuedList = Array.isArray(st.queuedItems) ? st.queuedItems : [];
+    const queueLen = st.queueLength != null ? Number(st.queueLength) : queuedList.length;
+
+    if (!nonCancelledItems.length && !st.running && activeCount === 0) {
       b.classList.add('hidden');
       return;
     }
 
     b.classList.remove('hidden', 'done', 'quota');
     if (st.stoppedByQuotaGuard) b.classList.add('quota');
-    else if (!st.running && doneCnt === activeItems.length && activeItems.length > 0) b.classList.add('done');
+    else if (!st.running && activeCount === 0 && doneCnt === nonCancelledItems.length && nonCancelledItems.length > 0) b.classList.add('done');
 
-    const headTxt = st.running
-      ? `✍️ 动态写稿队列进行中 (${doneCnt}/${activeItems.length} 篇完成 · 排队 ${st.dayQueueLength || 0} · 熔断线 ${st.quotaStopUsed || 96}%)`
+    const headTxt = (st.running || activeCount > 0)
+      ? `✍️ 并行写作中 ${activeCount}/${maxP} · 排队 ${queueLen}（已完成 ${doneCnt}/${nonCancelledItems.length} · 熔断线 ${st.quotaStopUsed || 96}%）`
       : (st.stoppedByQuotaGuard
         ? `🛑 ${st.stopReason || '已触发额度熔断停跑'}`
-        : `✅ 自动写稿队列记录 (${doneCnt}/${activeItems.length} 篇完成)`);
+        : `✅ 自动写稿队列记录 (${doneCnt}/${nonCancelledItems.length} 篇完成)`);
+
+    const activeChipsHtml = activeItemsNow.map(a => {
+      const rec = items.find(x => x && x.id === a.itemId);
+      const stKey = (rec && rec.status) || 'starting';
+      return `<span class="w-chip active">🔄 ${escHtml((a.title || a.itemId).slice(0, 18))} [${escHtml(STAGE_LABEL[stKey] || stKey)}]<button type="button" class="w-chip-stop" onclick="cancelWriteItem('${escHtml(a.itemId)}', true)">停</button></span>`;
+    }).join('');
+
+    const queuedChipsHtml = queuedList.map(q =>
+      `<span class="w-chip queued">⏳ ${escHtml((q.title || q.itemId).slice(0, 18))} [排队中]<button type="button" class="w-chip-stop" onclick="cancelWriteItem('${escHtml(q.itemId)}', false)">取消</button></span>`
+    ).join('');
+
+    const finishedChipsHtml = nonCancelledItems
+      .filter(it => !activeIdsNow.has(it.id) && it.status !== 'queued')
+      .map(it => {
+        const cls = (it.status === 'done' || it.status === 'done_with_warnings') ? 'done' : (['failed','stopped_quota'].includes(it.status) ? 'fail' : '');
+        const chars = it.charCount ? ` · ${it.charCount}字` : '';
+        return `<span class="w-chip ${cls}">${escHtml((it.finalTitle || '').slice(0, 18))} [${escHtml(STAGE_LABEL[it.status] || it.status)}${chars}]</span>`;
+      }).join('');
 
     b.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
         <strong>${escHtml(headTxt)}</strong>
-        <div style="display:flex;gap:6px;">
-          ${st.running ? `<button class="pill danger" onclick="stopActiveWriter()">⏹ 全部停止</button>` : `<button class="pill" onclick="document.getElementById('writerBanner').classList.add('hidden')">收起</button>`}
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          ${renderParallelConfigControlHtml(maxP)}
+          ${(st.running || activeCount > 0) ? `<button class="pill danger" onclick="stopActiveWriter()">⏹ 全部停止</button>` : `<button class="pill" onclick="document.getElementById('writerBanner').classList.add('hidden')">收起</button>`}
           ${CURRENT_TAB !== 'drafts' && doneCnt > 0 ? `<button class="pill primary" onclick="switchTab('drafts')">去改稿台 →</button>` : ''}
         </div>
       </div>
-      <div class="writer-steps">
-        ${activeItems.map(it => {
-          const cls = (it.status === 'done' || it.status === 'done_with_warnings') ? 'done' : (['failed','stopped_quota'].includes(it.status) ? 'fail' : (it.status !== 'queued' ? 'active' : ''));
-          const chars = it.charCount ? ` · ${it.charCount}字` : '';
-          return `<span class="w-chip ${cls}">${escHtml((it.finalTitle || '').slice(0, 18))}… [${STAGE_LABEL[it.status] || it.status}${chars}]</span>`;
-        }).join('')}
-      </div>`;
+      <div class="writer-steps">${activeChipsHtml}${queuedChipsHtml}${finishedChipsHtml}</div>`;
 
-    if (st.running) {
+    if (st.running || activeCount > 0) {
       WRITER_POLL_TIMER = setTimeout(() => pollWriterStatus(day), 5000);
     }
   } catch (_) {}
@@ -3121,12 +3542,12 @@ function jumpToPara(pIdx) {
   }
 }
 
-// ----- Point-and-Cut Sentence Canvas Rendering -----
+// ----- Point-and-Cut Clause/Sentence Canvas Rendering -----
 function renderCardParagraphs() {
   const paras = CUR_DRAFT.paragraphs || [];
   const groups = new Map();
   paras.forEach((p, idx) => {
-    ensureParagraphSentences(p);
+    ensureParagraphUnits(p);
     recomputeParaText(p);
     const s = p.sectionIdx || 0;
     if (!groups.has(s)) groups.set(s, []);
@@ -3137,17 +3558,20 @@ function renderCardParagraphs() {
   let secOrder = 0;
   for (const [, arr] of groups.entries()) {
     secOrder++;
-    const secChars = arr.filter(x => !x.p.deleted).reduce((acc, x) => acc + countChars(x.p.text), 0);
+    const secChars = arr.filter(x => !isParaEffectivelyDeleted(x.p)).reduce((acc, x) => acc + countChars(x.p.text), 0);
     html += `<div class="section-block"><div class="section-label"><span>第 ${secOrder} 大段</span><span>${secChars} 字</span></div>`;
     for (const {p, idx} of arr) {
-      const c = p.deleted ? 0 : countChars(p.text);
-      const struckCnt = (p.sentences || []).filter(s => s.deleted).length;
+      const units = p.units || [];
+      const allUnitsDel = isParaAllUnitsDeleted(p);
+      const effDeleted = isParaEffectivelyDeleted(p);
+      const c = effDeleted ? 0 : countChars(p.text);
+      const struckCnt = units.filter(u => u.deleted).length;
       const isFocus = idx === FOCUS_PARA_IDX;
       const isEditing = idx === ACTIVE_EDIT_PARA;
       let bodyHtml = '';
       if (isEditing && !p.deleted) {
         bodyHtml = `
-          <textarea class="para-ta" id="para_ta_${idx}" onkeydown="onParaTaKey(event, ${idx})">${escHtml(p.text)}</textarea>
+          <textarea class="para-ta" id="para_ta_${idx}" onkeydown="onParaTaKey(event, ${idx})">${escHtml(p.text || p.originalText || '')}</textarea>
           <div class="para-ta-bar">
             <span>Ctrl+Enter 保存 · Esc 取消</span>
             <button class="pill" onclick="cancelParaEditor()">取消</button>
@@ -3155,21 +3579,42 @@ function renderCardParagraphs() {
           </div>`;
       } else if (p.deleted) {
         bodyHtml = `<div class="para-sentences">${escHtml(p.originalText || p.text)}</div>`;
-      } else {
-        const sentsHtml = (p.sentences || []).map((s, si) => {
-          const sCls = ['sent-span', s.deleted ? 'struck' : '', (isFocus && FOCUS_SENT_IDX === si) ? 'kbd-sent' : ''].join(' ');
-          return `<span class="${sCls}" data-p="${idx}" data-s="${si}" onclick="toggleSentenceStrike(${idx}, ${si})" ondblclick="event.stopPropagation();openParaEditor(${idx})">${escHtml(s.text)}</span>`;
+      } else if (CUT_GRANULARITY === 'sentence') {
+        const sentGroups = groupUnitsIntoSentences(units);
+        const sentsHtml = sentGroups.map((grp, gi) => {
+          const allDel = grp.every(ui => units[ui].deleted);
+          const dispText = allDel
+            ? grp.map(ui => (units[ui].text || '') + (units[ui].sep || '')).join('')
+            : rebuildParagraphFromUnits(grp.map(ui => units[ui]));
+          const sCls = ['sent-span', allDel ? 'struck' : '', (isFocus && FOCUS_SENT_IDX === gi) ? 'kbd-sent' : ''].filter(Boolean).join(' ');
+          return `<span class="${sCls}" data-p="${idx}" data-s="${gi}" onclick="toggleSentenceGroupStrike(${idx}, ${gi})" ondblclick="event.stopPropagation();openParaEditor(${idx})">${escHtml(dispText)}</span>`;
         }).join('');
-        bodyHtml = `<div class="para-sentences">${sentsHtml || '<span style="color:var(--muted);font-size:13px;">(本段已全句划除，点上方恢复或编辑)</span>'}</div>`;
+        bodyHtml = `<div class="para-sentences">${sentsHtml || '<span style="color:var(--muted);font-size:13px;">(本段已全删，点上方一键恢复)</span>'}</div>`;
+      } else {
+        const unitsHtml = units.map((u, ui) => {
+          const disp = (u.text || '') + (u.sep || '');
+          const sCls = ['sent-span', 'clause-unit', u.deleted ? 'struck' : '', (isFocus && FOCUS_SENT_IDX === ui) ? 'kbd-sent' : ''].filter(Boolean).join(' ');
+          return `<span class="${sCls}" data-p="${idx}" data-u="${ui}" onclick="toggleUnitStrike(${idx}, ${ui})" ondblclick="event.stopPropagation();openParaEditor(${idx})">${escHtml(disp)}</span>`;
+        }).join('');
+        bodyHtml = `<div class="para-sentences">${unitsHtml || '<span style="color:var(--muted);font-size:13px;">(本段已全删，点上方一键恢复)</span>'}</div>`;
       }
 
+      const cardCls = [
+        'para-card',
+        p.deleted ? 'deleted' : (allUnitsDel ? 'deleted-all' : ''),
+        isFocus ? 'kbd-focus' : '',
+      ].filter(Boolean).join(' ');
+      const delTag = allUnitsDel && !p.deleted
+        ? ' <span style="color:var(--danger);font-weight:700;">(整段已软删 · 导出略过)</span>'
+        : (struckCnt ? ` <span style="color:var(--danger);">(已划 ${struckCnt} ${CUT_GRANULARITY === 'clause' ? '处' : '段内分句'})</span>` : '');
+
       html += `
-      <div class="para-card ${p.deleted ? 'deleted' : ''} ${isFocus ? 'kbd-focus' : ''}" id="para_card_${idx}" onclick="FOCUS_PARA_IDX=${idx};">
+      <div class="${cardCls}" id="para_card_${idx}" onclick="FOCUS_PARA_IDX=${idx};">
         <div class="para-head">
-          <span>P${idx + 1} · <strong>${c} 字</strong>${struckCnt ? ` <span style="color:var(--danger);">(已划 ${struckCnt} 句)</span>` : ''}</span>
+          <span>P${idx + 1} · <strong>${c} 字</strong>${delTag}</span>
           <div style="display:flex;gap:5px;">
             ${!p.deleted ? `<button class="pill" onclick="event.stopPropagation();openParaEditor(${idx})">✎ 改字</button>` : ''}
-            <button class="pill ${p.deleted ? 'ok' : ''}" onclick="event.stopPropagation();toggleDeletePara(${idx})">${p.deleted ? '↺ 恢复' : '🗑️ 删段'}</button>
+            <button class="pill ${effDeleted ? 'ok' : ''}" onclick="event.stopPropagation();toggleDeletePara(${idx})">${effDeleted ? '↺ 恢复整段' : '🗑️ 删段'}</button>
           </div>
         </div>
         <div class="para-body" id="para_body_${idx}">${bodyHtml}</div>
@@ -3188,27 +3633,60 @@ function renderCardParagraphs() {
   }
 }
 
-function toggleSentenceStrike(pIdx, sIdx) {
+function toggleUnitStrike(pIdx, uIdx) {
   if (!CUR_DRAFT || !CUR_DRAFT.paragraphs[pIdx]) return;
   const p = CUR_DRAFT.paragraphs[pIdx];
   if (p.deleted) return;
-  ensureParagraphSentences(p);
-  if (!p.sentences[sIdx]) return;
+  ensureParagraphUnits(p);
+  if (!p.units[uIdx]) return;
   pushUndoSnapshot();
-  p.sentences[sIdx].deleted = !p.sentences[sIdx].deleted;
+  p.units[uIdx].deleted = !p.units[uIdx].deleted;
   recomputeParaText(p);
   FOCUS_PARA_IDX = pIdx;
-  FOCUS_SENT_IDX = sIdx;
+  FOCUS_SENT_IDX = uIdx;
   CUR_DRAFT.audit = computeClientAudit(CUR_DRAFT);
   renderActiveDraft();
   renderDraftList();
   scheduleDraftSave();
 }
 
+function toggleSentenceGroupStrike(pIdx, gIdx) {
+  if (!CUR_DRAFT || !CUR_DRAFT.paragraphs[pIdx]) return;
+  const p = CUR_DRAFT.paragraphs[pIdx];
+  if (p.deleted) return;
+  ensureParagraphUnits(p);
+  const sentGroups = groupUnitsIntoSentences(p.units);
+  const grp = sentGroups[gIdx];
+  if (!grp || !grp.length) return;
+  pushUndoSnapshot();
+  const nextDel = !grp.every(ui => p.units[ui].deleted);
+  for (const ui of grp) p.units[ui].deleted = nextDel;
+  recomputeParaText(p);
+  FOCUS_PARA_IDX = pIdx;
+  FOCUS_SENT_IDX = gIdx;
+  CUR_DRAFT.audit = computeClientAudit(CUR_DRAFT);
+  renderActiveDraft();
+  renderDraftList();
+  scheduleDraftSave();
+}
+
+function toggleSentenceStrike(pIdx, sIdx) {
+  if (CUT_GRANULARITY === 'sentence') toggleSentenceGroupStrike(pIdx, sIdx);
+  else toggleUnitStrike(pIdx, sIdx);
+}
+
 function toggleDeletePara(idx) {
   if (!CUR_DRAFT || !CUR_DRAFT.paragraphs[idx]) return;
+  const p = CUR_DRAFT.paragraphs[idx];
+  ensureParagraphUnits(p);
   pushUndoSnapshot();
-  CUR_DRAFT.paragraphs[idx].deleted = !CUR_DRAFT.paragraphs[idx].deleted;
+  if (p.deleted || isParaAllUnitsDeleted(p)) {
+    p.deleted = false;
+    for (const u of p.units) u.deleted = false;
+    recomputeParaText(p);
+  } else {
+    p.deleted = true;
+  }
   if (ACTIVE_EDIT_PARA === idx) ACTIVE_EDIT_PARA = -1;
   FOCUS_PARA_IDX = idx;
   FOCUS_SENT_IDX = -1;
@@ -3248,7 +3726,8 @@ function commitParaEditor(idx) {
   const p = CUR_DRAFT.paragraphs[idx];
   if (newVal !== (p.text || '').trim()) {
     pushUndoSnapshot();
-    p.sentences = splitTextToSentences(newVal);
+    p.deleted = false;
+    p.units = splitTextToUnits(newVal, 'clause');
     recomputeParaText(p);
     scheduleDraftSave(true);
   }
@@ -3260,7 +3739,7 @@ function commitParaEditor(idx) {
 
 // ----- Full-Text Mode -----
 function paragraphsToFullText(paras) {
-  const active = paras.filter(p => !p.deleted).map(p => ({sectionIdx: p.sectionIdx || 0, text: recomputeParaText(p)})).filter(p => p.text);
+  const active = paras.filter(p => !isParaEffectivelyDeleted(p)).map(p => ({sectionIdx: p.sectionIdx || 0, text: recomputeParaText(p)})).filter(p => p.text);
   const out = [];
   let prevSec = null;
   for (const p of active) {
@@ -3281,11 +3760,13 @@ function fullTextToParagraphs(fullText, prevParas) {
       const t = line.trim();
       if (!t) return;
       const old = prevParas[idx];
+      const units = splitTextToUnits(t, 'clause');
       next.push({
         id: `p${idx + 1}`,
         sectionIdx: si,
         text: t,
-        sentences: splitTextToSentences(t),
+        units,
+        sentences: units.map(u => ({text: u.text, sep: u.sep, deleted: false})),
         originalText: old ? old.originalText : t,
         deleted: false,
       });
@@ -3305,6 +3786,8 @@ function setEditMode(mode) {
   EDIT_MODE = mode;
   document.getElementById('modeCardBtn').classList.toggle('active', mode === 'card');
   document.getElementById('modeFullBtn').classList.toggle('active', mode === 'full');
+  const cmg = document.getElementById('cutModeGroup');
+  if (cmg) cmg.classList.toggle('hidden', mode !== 'card');
   renderActiveDraft();
 }
 
@@ -3456,19 +3939,36 @@ function renderFlashCheckPanel(res) {
 
 function _applyFixToPara(p, oldStr, newStr) {
   let hit = false;
-  if (Array.isArray(p.sentences) && p.sentences.length) {
-    for (const s of p.sentences) {
-      if (!s.deleted && (s.text || '').includes(oldStr)) {
-        s.text = s.text.replace(oldStr, newStr);
+  ensureParagraphUnits(p);
+  if (Array.isArray(p.units) && p.units.length) {
+    for (const u of p.units) {
+      if (u.deleted) continue;
+      if ((u.text || '').includes(oldStr)) {
+        u.text = u.text.replace(oldStr, newStr);
+        hit = true;
+        break;
+      }
+      const combined = (u.text || '') + (u.sep || '');
+      if (combined.includes(oldStr)) {
+        const fixed = combined.replace(oldStr, newStr);
+        const sub = splitTextToUnits(fixed, 'clause');
+        if (sub.length === 1) {
+          u.text = sub[0].text;
+          u.sep = sub[0].sep;
+        } else {
+          u.text = fixed;
+          u.sep = '';
+        }
         hit = true;
         break;
       }
     }
-    recomputeParaText(p);
+    if (hit) recomputeParaText(p);
   }
   if (!hit && (p.text || '').includes(oldStr)) {
-    p.text = p.text.replace(oldStr, newStr);
-    p.sentences = splitTextToSentences(p.text);
+    const fixed = p.text.replace(oldStr, newStr);
+    p.units = splitTextToUnits(fixed, 'clause');
+    recomputeParaText(p);
     hit = true;
   }
   return hit;
@@ -3516,7 +4016,14 @@ function restoreOriginalDraft() {
   CUR_DRAFT.title = CUR_DRAFT.originalTitle || CUR_DRAFT.title;
   CUR_DRAFT.paragraphs = (CUR_DRAFT.paragraphs || []).map(p => {
     const orig = p.originalText || p.text || '';
-    return { ...p, text: orig, sentences: splitTextToSentences(orig), deleted: false };
+    const units = splitTextToUnits(orig, 'clause');
+    return {
+      ...p,
+      text: orig,
+      units,
+      sentences: units.map(u => ({text: u.text, sep: u.sep, deleted: false})),
+      deleted: false,
+    };
   });
   scheduleDraftSave(true);
   renderActiveDraft();
@@ -3527,7 +4034,7 @@ function openDiffModal() {
   if (!CUR_DRAFT) return;
   const rows = (CUR_DRAFT.paragraphs || []).map((p, idx) => {
     const eff = recomputeParaText(p);
-    if (p.deleted) {
+    if (isParaEffectivelyDeleted(p) || !eff) {
       return `<div class="diff-row del"><strong>P${idx+1} [已删段]</strong> <span class="diff-del">${escHtml(p.originalText)}</span></div>`;
     }
     if (eff !== (p.originalText || '').trim()) {
@@ -3683,8 +4190,9 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     const p = paras[FOCUS_PARA_IDX];
     if (p && !p.deleted) {
-      const sents = ensureParagraphSentences(p);
-      FOCUS_SENT_IDX = Math.min(sents.length - 1, FOCUS_SENT_IDX + 1);
+      const units = ensureParagraphUnits(p);
+      const maxIdx = (CUT_GRANULARITY === 'sentence' ? groupUnitsIntoSentences(units).length : units.length) - 1;
+      FOCUS_SENT_IDX = Math.min(maxIdx, FOCUS_SENT_IDX + 1);
       renderCardParagraphs();
     }
   } else if (e.key === 'ArrowLeft') {
