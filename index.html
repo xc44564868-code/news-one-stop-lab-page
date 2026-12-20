@@ -1911,7 +1911,12 @@ async function init() {
     mb.textContent = '🏠 本地';
     mb.className = 'mode-badge local';
     refreshQuotaPill();
-    setInterval(refreshQuotaPill, 30000);
+    setInterval(() => {
+      if (!document.hidden) refreshQuotaPill();
+    }, 60000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) refreshQuotaPill();
+    });
   }
 
   try {
