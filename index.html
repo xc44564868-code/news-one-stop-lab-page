@@ -275,18 +275,47 @@
     background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
     padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
   }
+  .brief-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    font-size: 11.5px; color: var(--primary-text); font-weight: 700;
+  }
+  .brief-hd-meta { display: flex; align-items: center; gap: 6px; font-weight: 400; color: var(--muted); font-size: 11px; }
+  .brief-reset-btn {
+    font-size: 11px; padding: 1px 7px; border-radius: 999px;
+    background: var(--card-elev); color: var(--muted); border: 1px solid var(--border);
+  }
+  .brief-reset-btn:hover { color: var(--primary-text); border-color: var(--primary); }
   .brief-pills { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
   .brief-pill {
     border-radius: 999px; padding: 3px 9px; font-size: 11.5px;
     background: var(--card-elev); color: var(--muted); border: 1px solid var(--border);
   }
   .brief-pill:hover { border-color: var(--primary); color: var(--text); }
-  .brief-pill.active { background: var(--primary-bg); color: var(--primary-text); border-color: var(--primary); font-weight: 700; }
+  .brief-pill.topic { color: var(--text); border-color: var(--border-hover); }
+  .brief-pill.topic.active { background: var(--primary); color: var(--btn-fg-on); border-color: var(--primary); font-weight: 700; }
+  .brief-pill.quick { border-style: dashed; font-size: 11px; }
+  .brief-pill.quick.active { border-style: solid; background: var(--primary-bg); color: var(--primary-text); border-color: var(--primary); font-weight: 700; }
   .brief-input {
-    width: 100%; padding: 6px 9px; font-size: 12.5px;
+    width: 100%; padding: 6px 9px; font-size: 12.5px; line-height: 1.5; font-family: inherit;
     border: 1px solid var(--border); border-radius: 7px; background: var(--input-bg); color: var(--text); outline: none;
+    resize: vertical; min-height: 48px;
   }
   .brief-input:focus { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-bg); }
+  .brief-collapsed-bar {
+    display: flex; align-items: center; gap: 6px; width: 100%; text-align: left;
+    padding: 5px 9px; border-radius: 8px; font-size: 12px;
+    background: var(--surface); color: var(--muted); border: 1px dashed var(--border-hover);
+    overflow: hidden;
+  }
+  .brief-collapsed-bar:hover { border-color: var(--primary); color: var(--text); }
+  .brief-collapsed-badge {
+    flex-shrink: 0; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px;
+    background: var(--primary-bg); color: var(--primary-text);
+  }
+  .brief-collapsed-text {
+    flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: var(--text); font-size: 12px;
+  }
   .brief-toggle-btn {
     font-size: 12px; padding: 4px 10px; border-radius: 8px;
     background: var(--surface); color: var(--muted); border: 1px dashed var(--border);
@@ -1830,8 +1859,77 @@ function renderSingleWriteButtonsHtml(it, compact = false) {
   return `<button class="btn-write-single" onclick="writeSingleItem('${escHtml(id)}', false)">✍️ 写这篇</button>`;
 }
 function briefHasPill(briefStr, pill) {
-  const parts = String(briefStr || '').split(/[；;]/).map(x => x.trim()).filter(Boolean);
+  const parts = String(briefStr || '').split(/[；;，,]/).map(x => x.trim()).filter(Boolean);
   return parts.includes(pill);
+}
+function resolveFinalTitles(it) {
+  if (!it) return [];
+  if (Array.isArray(it.selectedTitles)) {
+    const arr = it.selectedTitles.map(x => String(x || '').trim()).filter(Boolean);
+    if (arr.length) return arr;
+  }
+  const ut = (it.userTitle || '').trim();
+  if (ut.length >= 12) return [ut];
+  const t = getFinalTitle(it);
+  return t ? [t] : [];
+}
+function getBriefConfig(it) {
+  const raw = it && it.titlePack && it.titlePack.brief;
+  const basePills = (raw && Array.isArray(raw.pills)) ? raw.pills.map(p => (
+    typeof p === 'string'
+      ? { text: p.trim(), on: true }
+      : { text: String((p && p.text) || '').trim(), on: p && p.on !== false }
+  )).filter(p => p.text) : [];
+  const hasSavedPills = Boolean(it && Array.isArray(it.briefPills));
+  const hasUserText = Boolean(it && typeof it.writingBrief === 'string');
+  const userText = hasUserText ? it.writingBrief.trim() : '';
+  const savedOn = hasSavedPills ? new Set(it.briefPills.map(x => String(x || '').trim()).filter(Boolean)) : null;
+
+  const pills = basePills.map(p => {
+    let on = p.on;
+    if (savedOn) on = savedOn.has(p.text);
+    else if (hasUserText) on = Boolean(userText && userText.includes(p.text));
+    return { text: p.text, on };
+  });
+  const pillTextSet = new Set(pills.map(p => p.text));
+  let customQuick = [];
+  if (savedOn) {
+    customQuick = [...savedOn].filter(t => !pillTextSet.has(t));
+  } else if (hasUserText && userText) {
+    customQuick = QUICK_BRIEF_PILLS.filter(q => !pillTextSet.has(q) && (briefHasPill(userText, q) || userText.includes(q)));
+  }
+  const thesisFallback = String((it && it.titlePack && it.titlePack.thesis) || (it && it.thesis) || '').trim();
+  const defaultOnTexts = basePills.filter(p => p.on).map(p => p.text);
+  const defText = (raw && typeof raw.defaultText === 'string' && raw.defaultText.trim())
+    ? raw.defaultText.trim()
+    : (defaultOnTexts.length ? (defaultOnTexts.join('，') + '。') : thesisFallback);
+  const activeText = hasUserText ? userText : defText;
+  const activeSet = new Set(pills.filter(p => p.on).map(p => p.text).concat(customQuick));
+  return {
+    pills,
+    customQuick,
+    activeSet,
+    defText,
+    activeText,
+    hasTopicBrief: Boolean(raw && (raw.defaultText || basePills.length)),
+    isUserEdited: hasUserText,
+    isExplicitEmpty: hasUserText && !userText,
+  };
+}
+function composeAiCopyText(it) {
+  const titles = resolveFinalTitles(it);
+  const urls = collectTopicDirectUrls(it);
+  const { activeText } = getBriefConfig(it);
+  const lines = [...titles, ...urls];
+  const cleanBrief = String(activeText || '').trim();
+  if (cleanBrief) lines.push(cleanBrief);
+  return {
+    text: lines.join('\n'),
+    titleCount: titles.length,
+    urlCount: urls.length,
+    hasBrief: Boolean(cleanBrief),
+    activeText: cleanBrief,
+  };
 }
 
 function updateTopicToolbarStats() {
@@ -1897,8 +1995,9 @@ function renderTopicCard(it) {
   const sources = Array.isArray(it.sources) && it.sources.length ? it.sources : (url ? [{name: '原站', url}] : []);
   const skipReason = (it.skipReason || '').trim();
   const isCustomReason = skipReason && !SKIP_REASON_PRESETS.includes(skipReason);
-  const writingBrief = (it.writingBrief || '').trim();
-  const showBriefBox = isUse || !!writingBrief || EXPANDED_BRIEF_IDS.has(id);
+  const bc = getBriefConfig(it);
+  const showBriefBox = isUse || bc.isUserEdited || EXPANDED_BRIEF_IDS.has(id);
+  const quickPills = QUICK_BRIEF_PILLS.filter(q => !bc.pills.some(p => p.text === q));
 
   return `
   <div class="${cls}" id="card_${escHtml(id)}">
@@ -1968,21 +2067,44 @@ function renderTopicCard(it) {
       <div class="write-tools-wrap">
         ${showBriefBox ? `
           <div class="brief-box">
-            <div class="brief-pills">
-              <span style="font-size:11.5px;color:var(--muted);">写作说明：</span>
-              ${QUICK_BRIEF_PILLS.map(p => `
-                <button class="brief-pill ${briefHasPill(writingBrief, p) ? 'active' : ''}" onclick="toggleBriefPill('${escHtml(id)}', '${escHtml(p)}')">${escHtml(p)}</button>
-              `).join('')}
+            <div class="brief-hd">
+              <span>✍ 写作说明${bc.isExplicitEmpty ? ' · 已清空' : (bc.isUserEdited ? ' · 已自定义' : (bc.hasTopicBrief ? ' · 已预填专属提示' : ''))}</span>
+              <span class="brief-hd-meta">
+                <span>仅给写手·不进甲方导出</span>
+                ${(bc.isUserEdited && bc.defText) ? `<button class="brief-reset-btn" type="button" onclick="resetWritingBrief('${escHtml(id)}')">↺ 恢复默认</button>` : ''}
+              </span>
             </div>
-            <input class="brief-input" value="${escHtml(writingBrief)}"
-              placeholder="可选：补充专属写作叮嘱（仅给写手，绝不进甲方导出）"
-              onblur="commitWritingBrief('${escHtml(id)}', this.value)"
-              onkeydown="if(event.key==='Enter'){this.blur();}" />
+            ${bc.pills.length ? `
+              <div class="brief-pills topic-pills">
+                ${bc.pills.map(p => `
+                  <button type="button" class="brief-pill topic ${bc.activeSet.has(p.text) ? 'active' : ''}"
+                    data-id="${escHtml(id)}" data-pill="${escHtml(p.text)}"
+                    onclick="onBriefPillClick(this)">${escHtml(p.text)}</button>
+                `).join('')}
+              </div>
+            ` : ''}
+            <div class="brief-pills quick-pills">
+              ${quickPills.map(p => {
+                const isOn = bc.activeSet.has(p);
+                return `
+                  <button type="button" class="brief-pill quick ${isOn ? 'active' : ''}"
+                    data-id="${escHtml(id)}" data-pill="${escHtml(p)}"
+                    onclick="onBriefPillClick(this)">${isOn ? escHtml(p) : '+ ' + escHtml(p)}</button>`;
+              }).join('')}
+            </div>
+            <textarea class="brief-input" id="brief_ta_${escHtml(id)}" rows="2"
+              placeholder="点上方专属/通用胶囊自动拼入，也可直接改写或清空（留空即不带提示）"
+              onblur="commitWritingBrief('${escHtml(id)}', this.value)">${escHtml(bc.activeText)}</textarea>
           </div>
-        ` : ''}
+        ` : (bc.activeText ? `
+          <button type="button" class="brief-collapsed-bar" onclick="expandBriefBox('${escHtml(id)}')" title="点击展开编辑专属角度胶囊与写作说明">
+            <span class="brief-collapsed-badge">✍ ${bc.hasTopicBrief ? '专属提示' : '写作提示'}</span>
+            <span class="brief-collapsed-text">${escHtml(bc.activeText)}</span>
+          </button>
+        ` : '')}
         <div class="single-write-row">
           <div class="single-write-left">
-            ${!showBriefBox ? `<button class="brief-toggle-btn" onclick="expandBriefBox('${escHtml(id)}')">✍ +写作说明</button>` : ''}
+            ${(!showBriefBox && !bc.activeText) ? `<button class="brief-toggle-btn" onclick="expandBriefBox('${escHtml(id)}')">✍ +写作说明${bc.isExplicitEmpty ? '（已清空）' : ''}</button>` : ''}
             <button class="btn-copy-write" onclick="copySingleWritePrompt('${escHtml(id)}', this)">📋 一键复制写稿</button>
           </div>
           <div class="single-write-right">
@@ -2182,34 +2304,63 @@ function expandBriefBox(id) {
   EXPANDED_BRIEF_IDS.add(id);
   replaceTopicCardDom(id);
 }
+function onBriefPillClick(btn) {
+  if (!btn || !btn.dataset) return;
+  toggleBriefPill(btn.dataset.id, btn.dataset.pill);
+}
 function toggleBriefPill(id, pillText) {
   const it = (DAY_DOC && DAY_DOC.items || []).find(x => x.id === id);
-  if (!it) return;
-  const parts = String(it.writingBrief || '').split(/[；;]/).map(x => x.trim()).filter(Boolean);
-  const idx = parts.indexOf(pillText);
-  if (idx >= 0) parts.splice(idx, 1);
-  else parts.push(pillText);
-  const next = parts.join('；');
+  if (!it || !pillText) return;
+  const bc = getBriefConfig(it);
+  const ta = document.getElementById(`brief_ta_${id}`);
+  let cur = ta ? String(ta.value || '').trim() : bc.activeText;
+  const activeSet = new Set(bc.activeSet);
+  const turnedOn = !activeSet.has(pillText);
+  if (turnedOn) {
+    activeSet.add(pillText);
+    if (!cur) cur = pillText;
+    else if (!cur.includes(pillText)) cur = cur.replace(/[。，,；;]+$/, '') + '，' + pillText;
+  } else {
+    activeSet.delete(pillText);
+    const escRe = pillText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    cur = cur
+      .replace(new RegExp(`[，,；;、]?${escRe}[。，,；;]?`, 'g'), '，')
+      .replace(/^[，,；;]+|[，,；;]+$/g, '')
+      .replace(/[，,]{2,}/g, '，');
+  }
   EXPANDED_BRIEF_IDS.add(id);
-  patchDay({[id]: {writingBrief: next || null}});
+  patchDay({[id]: {writingBrief: cur, briefPills: [...activeSet]}});
 }
 function commitWritingBrief(id, val) {
   const it = (DAY_DOC && DAY_DOC.items || []).find(x => x.id === id);
   if (!it) return;
   const clean = String(val || '').trim();
-  const cur = String(it.writingBrief || '').trim();
-  if (clean === cur) return;
-  patchDay({[id]: {writingBrief: clean || null}});
+  const bc = getBriefConfig(it);
+  if (!bc.isUserEdited && clean === bc.defText) return;
+  if (bc.isUserEdited && clean === bc.activeText) return;
+  patchDay({[id]: {writingBrief: clean, briefPills: [...bc.activeSet]}});
+}
+function resetWritingBrief(id) {
+  const it = (DAY_DOC && DAY_DOC.items || []).find(x => x.id === id);
+  if (!it) return;
+  patchDay({[id]: {writingBrief: null, briefPills: null}});
+  toast('已恢复该题默认写作提示');
 }
 async function copySingleWritePrompt(id, btnEl) {
   const it = (DAY_DOC && DAY_DOC.items || []).find(x => x.id === id);
   if (!it) return;
-  const title = getFinalTitle(it);
-  const urls = collectTopicDirectUrls(it);
-  const brief = (it.writingBrief || '').trim();
-  const lines = [title, ...urls];
-  if (brief) lines.push(brief);
-  const ok = await copyTextSafe(lines.join('\n'));
+  const bc = getBriefConfig(it);
+  const ta = document.getElementById(`brief_ta_${id}`);
+  let effectiveItem = it;
+  if (ta) {
+    const liveVal = String(ta.value || '').trim();
+    if ((!bc.isUserEdited && liveVal !== bc.defText) || (bc.isUserEdited && liveVal !== bc.activeText)) {
+      patchDay({[id]: {writingBrief: liveVal, briefPills: [...bc.activeSet]}});
+      effectiveItem = Object.assign({}, it, {writingBrief: liveVal});
+    }
+  }
+  const payload = composeAiCopyText(effectiveItem);
+  const ok = await copyTextSafe(payload.text);
   if (!ok) {
     toast('复制失败，请检查浏览器剪贴板权限');
     return;
@@ -2225,7 +2376,7 @@ async function copySingleWritePrompt(id, btnEl) {
       btnEl.classList.remove('copied');
     }, 1500);
   }
-  toast(`📋 已复制：标题 + ${urls.length}条直链${brief ? ' + 写作说明' : ''}`);
+  toast(`📋 已复制：${payload.titleCount}条标题 + ${payload.urlCount}条直链${payload.hasBrief ? ' + 写作说明' : ''}`);
 }
 async function openDraftForTopic(itemId) {
   const it = (DAY_DOC && DAY_DOC.items || []).find(x => x.id === itemId);
@@ -2417,7 +2568,7 @@ function renderWriteQueueModalHtml() {
     </div>
     <div style="max-height:60vh;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:4px 8px;background:var(--surface);">
       ${items.map(it => {
-        const brief = (it.writingBrief || '').trim();
+        const brief = getBriefConfig(it).activeText;
         return `
           <div class="queue-modal-row">
             <div class="queue-modal-title">
